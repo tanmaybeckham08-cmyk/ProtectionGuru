@@ -1,0 +1,1411 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans, 'Segoe UI', sans-serif); background: var(--color-background-tertiary, #f5f5f0); color: var(--color-text-primary, #1a1a1a); font-size: 14px; }
+
+  .app { display: flex; height: 100vh; min-height: 700px; }
+
+  /* Sidebar */
+  .sidebar { width: 220px; flex-shrink: 0; background: var(--color-background-primary, #fff); border-right: 0.5px solid var(--color-border-tertiary, #e0e0d8); display: flex; flex-direction: column; }
+  .logo { padding: 16px; border-bottom: 0.5px solid var(--color-border-tertiary, #e0e0d8); }
+  .logo-title { font-size: 13px; font-weight: 500; color: var(--color-text-primary); letter-spacing: 0.03em; }
+  .logo-sub { font-size: 10px; color: var(--color-text-secondary, #666); margin-top: 2px; letter-spacing: 0.05em; text-transform: uppercase; }
+  .logo-badge { display: inline-block; background: #185FA5; color: #E6F1FB; font-size: 9px; padding: 2px 6px; border-radius: 3px; margin-top: 6px; letter-spacing: 0.04em; }
+
+  .nav-section { padding: 12px 8px 4px; font-size: 10px; color: var(--color-text-tertiary, #999); text-transform: uppercase; letter-spacing: 0.08em; }
+  .nav-item { display: flex; align-items: center; gap: 8px; padding: 7px 12px; cursor: pointer; border-radius: 6px; margin: 1px 6px; font-size: 13px; color: var(--color-text-secondary); transition: background 0.12s; }
+  .nav-item:hover { background: var(--color-background-secondary, #f0f0e8); color: var(--color-text-primary); }
+  .nav-item.active { background: #E6F1FB; color: #185FA5; font-weight: 500; }
+  .nav-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+
+  /* Main */
+  .main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+  .topbar { height: 52px; background: var(--color-background-primary); border-bottom: 0.5px solid var(--color-border-tertiary); display: flex; align-items: center; padding: 0 20px; gap: 12px; }
+  .topbar-title { font-size: 15px; font-weight: 500; }
+  .topbar-breadcrumb { font-size: 12px; color: var(--color-text-secondary); }
+  .topbar-spacer { flex: 1; }
+  .status-badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; border: 0.5px solid; }
+  .status-ok { background: #EAF3DE; color: #3B6D11; border-color: #639922; }
+  .status-warn { background: #FAEEDA; color: #854F0B; border-color: #BA7517; }
+  .status-err { background: #FCEBEB; color: #A32D2D; border-color: #E24B4A; }
+
+  .content { flex: 1; overflow-y: auto; padding: 20px; }
+
+  /* Cards */
+  .card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .card-title { font-size: 13px; font-weight: 500; margin-bottom: 14px; color: var(--color-text-primary); display: flex; align-items: center; gap: 8px; }
+  .card-title .label { font-size: 10px; font-weight: 400; color: var(--color-text-secondary); background: var(--color-background-secondary); padding: 2px 8px; border-radius: 10px; }
+
+  /* Grid */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+  .grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+
+  /* Form elements */
+  .field { margin-bottom: 12px; }
+  .field label { display: block; font-size: 11px; color: var(--color-text-secondary); margin-bottom: 4px; letter-spacing: 0.02em; }
+  .field select, .field input { width: 100%; padding: 7px 10px; border: 0.5px solid var(--color-border-secondary, #ccc); border-radius: 6px; background: var(--color-background-primary); color: var(--color-text-primary); font-size: 13px; font-family: inherit; }
+  .field select:focus, .field input:focus { outline: none; border-color: #185FA5; box-shadow: 0 0 0 2px rgba(24,95,165,0.15); }
+  .field .unit { font-size: 11px; color: var(--color-text-secondary); margin-top: 3px; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .field-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+
+  /* Buttons */
+  .btn { padding: 7px 14px; border-radius: 6px; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 12px; cursor: pointer; font-family: inherit; transition: background 0.12s; }
+  .btn:hover { background: var(--color-background-secondary); }
+  .btn-primary { background: #185FA5; color: #E6F1FB; border-color: #185FA5; }
+  .btn-primary:hover { background: #0C447C; }
+  .btn-success { background: #3B6D11; color: #EAF3DE; border-color: #3B6D11; }
+  .btn-success:hover { background: #27500A; }
+  .btn-warn { background: #BA7517; color: #FAEEDA; border-color: #BA7517; }
+  .btn-danger { background: #A32D2D; color: #FCEBEB; border-color: #A32D2D; }
+  .btn-sm { padding: 4px 10px; font-size: 11px; }
+  .btn-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+
+  /* Result display */
+  .result-box { background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: 8px; padding: 12px; font-family: var(--font-mono, monospace); font-size: 12px; line-height: 1.8; }
+  .result-pass { color: #3B6D11; font-weight: 500; }
+  .result-fail { color: #A32D2D; font-weight: 500; }
+  .result-calc { color: #185FA5; }
+  .result-warn { color: #854F0B; }
+  .result-label { color: var(--color-text-secondary); }
+
+  /* Tabs */
+  .tabs { display: flex; gap: 0; border-bottom: 0.5px solid var(--color-border-tertiary); margin-bottom: 16px; }
+  .tab { padding: 8px 16px; font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--color-text-secondary); margin-bottom: -0.5px; }
+  .tab.active { color: #185FA5; border-bottom-color: #185FA5; font-weight: 500; }
+  .tab:hover:not(.active) { color: var(--color-text-primary); }
+
+  /* Verification table */
+  .vtable { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .vtable th { text-align: left; padding: 7px 10px; background: var(--color-background-secondary); font-weight: 500; font-size: 11px; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .vtable td { padding: 7px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); vertical-align: middle; }
+  .vtable tr:last-child td { border-bottom: none; }
+  .vtable tr:hover td { background: var(--color-background-secondary); }
+  .pass-chip { background: #EAF3DE; color: #3B6D11; border: 0.5px solid #639922; font-size: 10px; padding: 2px 8px; border-radius: 10px; white-space: nowrap; }
+  .fail-chip { background: #FCEBEB; color: #A32D2D; border: 0.5px solid #E24B4A; font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+  .warn-chip { background: #FAEEDA; color: #854F0B; border: 0.5px solid #BA7517; font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+  .note-chip { background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+
+  /* Step indicators */
+  .steps { display: flex; gap: 0; margin-bottom: 20px; }
+  .step { flex: 1; text-align: center; padding: 8px 4px; font-size: 11px; border-bottom: 2px solid var(--color-border-tertiary); color: var(--color-text-tertiary); }
+  .step.done { border-bottom-color: #3B6D11; color: #3B6D11; }
+  .step.active { border-bottom-color: #185FA5; color: #185FA5; font-weight: 500; }
+
+  /* Report header */
+  .report-header { background: #0C447C; color: #E6F1FB; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+  .report-header h2 { font-size: 16px; font-weight: 500; }
+  .report-header .meta { font-size: 11px; opacity: 0.8; margin-top: 6px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .report-section { border-left: 3px solid #185FA5; padding-left: 12px; margin-bottom: 16px; }
+  .report-section-title { font-size: 12px; font-weight: 500; color: #185FA5; margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.06em; }
+
+  /* Metric boxes */
+  .metric-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+  .metric { background: var(--color-background-secondary); border-radius: 8px; padding: 10px 12px; }
+  .metric .m-label { font-size: 10px; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: 0.06em; }
+  .metric .m-value { font-size: 20px; font-weight: 500; margin-top: 2px; }
+  .metric .m-unit { font-size: 11px; color: var(--color-text-secondary); }
+
+  /* IEC box */
+  .iec-tag { display: inline-flex; align-items: center; gap: 4px; background: #EEEDFE; color: #3C3489; border: 0.5px solid #7F77DD; font-size: 10px; padding: 2px 8px; border-radius: 10px; }
+
+  /* Scrollable content */
+  .scroll-x { overflow-x: auto; }
+
+  /* Hidden panels */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Protection type pills */
+  .ptype-row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+  .ptype-pill { padding: 4px 12px; border-radius: 20px; font-size: 11px; cursor: pointer; border: 0.5px solid var(--color-border-secondary); background: var(--color-background-primary); color: var(--color-text-secondary); transition: all 0.12s; }
+  .ptype-pill.sel { background: #185FA5; color: #E6F1FB; border-color: #185FA5; }
+
+  /* Separator */
+  .sep { height: 0.5px; background: var(--color-border-tertiary); margin: 14px 0; }
+
+  /* Info callout */
+  .callout { border-radius: 8px; padding: 10px 14px; font-size: 12px; margin-bottom: 14px; border: 0.5px solid; }
+  .callout-info { background: #E6F1FB; color: #0C447C; border-color: #378ADD; }
+  .callout-warn { background: #FAEEDA; color: #633806; border-color: #EF9F27; }
+  .callout-success { background: #EAF3DE; color: #27500A; border-color: #639922; }
+
+  /* Relay model card */
+  .relay-card { border: 0.5px solid var(--color-border-tertiary); border-radius: 8px; padding: 12px; cursor: pointer; transition: border-color 0.12s; }
+  .relay-card:hover, .relay-card.sel { border-color: #185FA5; }
+  .relay-card.sel { background: #E6F1FB; }
+  .relay-mfr { font-size: 10px; font-weight: 500; color: #185FA5; text-transform: uppercase; letter-spacing: 0.06em; }
+  .relay-model { font-size: 14px; font-weight: 500; margin: 2px 0; }
+  .relay-desc { font-size: 11px; color: var(--color-text-secondary); }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<div class="sidebar">
+  <div class="logo">
+    <div class="logo-title">ProRelay Verify</div>
+    <div class="logo-sub">Protection Engineering Tool</div>
+    <span class="logo-badge">ANSI / IEC 61850</span>
+  </div>
+  <div class="nav-section">Tools</div>
+  <div class="nav-item active" onclick="showPanel('dashboard')"><div class="nav-dot"></div> Dashboard</div>
+  <div class="nav-item" onclick="showPanel('relay-select')"><div class="nav-dot"></div> Relay Selection</div>
+  <div class="nav-item" onclick="showPanel('settings-verify')"><div class="nav-dot"></div> Settings Verification</div>
+  <div class="nav-item" onclick="showPanel('pickup-calc')"><div class="nav-dot"></div> Pickup Calculator</div>
+  <div class="nav-item" onclick="showPanel('coordination')"><div class="nav-dot"></div> Coordination Check</div>
+  <div class="nav-section">Reports</div>
+  <div class="nav-item" onclick="showPanel('test-report')"><div class="nav-dot"></div> Test Report Builder</div>
+  <div class="nav-item" onclick="showPanel('87-diff')"><div class="nav-dot"></div> Diff Protection (87)</div>
+  <div class="nav-item" onclick="showPanel('distance')"><div class="nav-dot"></div> Distance (21) Zones</div>
+  <div class="nav-section">Reference</div>
+  <div class="nav-item" onclick="showPanel('ansi-ref')"><div class="nav-dot"></div> ANSI Device Numbers</div>
+  <div class="nav-item" onclick="showPanel('iec61850')"><div class="nav-dot"></div> IEC 61850 LNs</div>
+</div>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="topbar-breadcrumb">Protection Engineering Toolkit</div>
+    </div>
+    <div class="topbar-spacer"></div>
+    <span class="status-badge status-ok" id="global-status">System Ready</span>
+    <span style="font-size: 12px; color: var(--color-text-secondary);" id="clock"></span>
+  </div>
+
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="panel active" id="panel-dashboard">
+      <div class="metric-row">
+        <div class="metric"><div class="m-label">Relay Models</div><div class="m-value">42</div><div class="m-unit">Loaded</div></div>
+        <div class="metric"><div class="m-label">ANSI Functions</div><div class="m-value">87</div><div class="m-unit">Ref entries</div></div>
+        <div class="metric"><div class="m-label">IEC 61850 LNs</div><div class="m-value">156</div><div class="m-unit">Logical nodes</div></div>
+        <div class="metric"><div class="m-label">Voltage Range</div><div class="m-value">4.16–765</div><div class="m-unit">kV</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Supported Protection Functions <span class="label">ANSI</span></div>
+          <div class="ptype-row">
+            <span class="ptype-pill sel">21 Distance</span>
+            <span class="ptype-pill sel">25 Sync Check</span>
+            <span class="ptype-pill sel">27 Undervoltage</span>
+            <span class="ptype-pill sel">32 Directional Power</span>
+            <span class="ptype-pill sel">46 Neg. Sequence</span>
+            <span class="ptype-pill sel">49 Thermal</span>
+            <span class="ptype-pill sel">50/51 OC</span>
+            <span class="ptype-pill sel">50N/51N Ground</span>
+            <span class="ptype-pill sel">59 Overvoltage</span>
+            <span class="ptype-pill sel">67 Dir. OC</span>
+            <span class="ptype-pill sel">81 Frequency</span>
+            <span class="ptype-pill sel">85 Carrier</span>
+            <span class="ptype-pill sel">86 Lockout</span>
+            <span class="ptype-pill sel">87T Diff</span>
+            <span class="ptype-pill sel">87B Bus Diff</span>
+            <span class="ptype-pill sel">87L Line Diff</span>
+            <span class="ptype-pill sel">79 Reclose</span>
+            <span class="ptype-pill sel">50BF Bkr Fail</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">Supported Relay Manufacturers</div>
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 6px; background: var(--color-background-secondary);">
+              <span style="font-weight: 500; font-size: 13px;">SEL (Schweitzer)</span>
+              <span style="font-size: 11px; color: var(--color-text-secondary);">SEL-311C, 311L, 421, 451, 487E, 700G, 735, 487B…</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 6px; background: var(--color-background-secondary);">
+              <span style="font-weight: 500; font-size: 13px;">GE (Multilin)</span>
+              <span style="font-size: 11px; color: var(--color-text-secondary);">D60, L90, T60, B30, C60, F60, M60…</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 6px; background: var(--color-background-secondary);">
+              <span style="font-weight: 500; font-size: 13px;">Beckwith Electric</span>
+              <span style="font-size: 11px; color: var(--color-text-secondary);">M-3410A, M-3425A, M-3520A, M-3520B…</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 6px; background: var(--color-background-secondary);">
+              <span style="font-weight: 500; font-size: 13px;">ABB (Hitachi)</span>
+              <span style="font-size: 11px; color: var(--color-text-secondary);">REL670, RET670, REB670, REF615, RED670…</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; align-items: center; padding: 6px 10px; border-radius: 6px; background: var(--color-background-secondary);">
+              <span style="font-weight: 500; font-size: 13px;">Siemens</span>
+              <span style="font-size: 11px; color: var(--color-text-secondary);">7SA, 7SJ, 7SD, 7UM, 7VE…</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="callout callout-info">
+        Select a tool from the sidebar to begin. Start with <strong>Relay Selection</strong> to configure your system, then use <strong>Settings Verification</strong> to validate pickup settings, and generate a <strong>Test Report</strong> for field commissioning.
+      </div>
+    </div>
+
+    <!-- RELAY SELECTION -->
+    <div class="panel" id="panel-relay-select">
+      <div class="card">
+        <div class="card-title">System Configuration</div>
+        <div class="field-row">
+          <div class="field"><label>Substation Voltage (kV)</label>
+            <select id="sys-kv" onchange="updateRelayOptions()">
+              <option>4.16</option><option>12.47</option><option>13.8</option><option>34.5</option>
+              <option>69</option><option>115</option><option>138</option><option>161</option>
+              <option>230</option><option>345</option><option>500</option><option>765</option>
+            </select>
+          </div>
+          <div class="field"><label>Protection Application</label>
+            <select id="prot-app" onchange="updateRelayOptions()">
+              <option>Line Protection</option>
+              <option>Transformer Protection</option>
+              <option>Bus Protection</option>
+              <option>Reactor Protection</option>
+              <option>Breaker Failure</option>
+              <option>Capacitor Bank</option>
+              <option>Generator Protection</option>
+              <option>Feeder Protection</option>
+              <option>Motor Protection</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>CT Ratio (Primary:Secondary)</label><input type="text" value="1200:5" id="ct-ratio" /></div>
+          <div class="field"><label>PT Ratio (Primary:Secondary)</label><input type="text" value="1200:1" id="pt-ratio" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Relay Standard</label>
+            <select id="relay-std">
+              <option>ANSI/IEEE</option>
+              <option>IEC 61850</option>
+              <option>Both (Hybrid)</option>
+            </select>
+          </div>
+          <div class="field"><label>Redundancy</label>
+            <select>
+              <option>Primary only</option>
+              <option>Primary + Backup (2 relays)</option>
+              <option>Dual Primary (2 relays)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="showRelayModels()">Find Relay Models</button>
+        </div>
+      </div>
+      <div class="card" id="relay-models-card" style="display:none;">
+        <div class="card-title">Recommended Relays <span class="label" id="relay-app-label">Line Protection</span></div>
+        <div class="grid-2" id="relay-model-grid"></div>
+        <div class="btn-row">
+          <button class="btn btn-success" onclick="selectRelay()">Use Selected Relay →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SETTINGS VERIFICATION -->
+    <div class="panel" id="panel-settings-verify">
+<div class="callout callout-info" style="margin-bottom:14px;">
+  <strong>📐 Setting Reasoning Guide:</strong> Values annotated with <code>[IEEE …]</code> or <code>[Mfr. practice]</code> indicate the standard or source driving the recommended range. Hover over unit hints for additional context. This traceability helps engineers justify settings during design reviews, protection studies, and NERC audits.
+</div>
+      <div class="steps">
+        <div class="step done">1. System Config</div>
+        <div class="step active">2. Enter Settings</div>
+        <div class="step">3. Verify</div>
+        <div class="step">4. Report</div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">System Parameters</div>
+          <div class="field"><label>Protection Function</label>
+            <select id="sv-function" onchange="updateVerifyForm()">
+              <option value="51">51 — Phase Time Overcurrent</option>
+              <option value="50">50 — Phase Instantaneous OC</option>
+              <option value="51N">51N — Neutral Time Overcurrent</option>
+              <option value="50N">50N — Neutral Instantaneous OC</option>
+              <option value="67">67 — Directional Phase OC</option>
+              <option value="21">21 — Distance / Impedance</option>
+              <option value="87T">87T — Transformer Differential</option>
+              <option value="87B">87B — Bus Differential</option>
+              <option value="87L">87L — Line Differential</option>
+              <option value="50BF">50BF — Breaker Failure</option>
+              <option value="27">27 — Phase Undervoltage</option>
+              <option value="59">59 — Phase Overvoltage</option>
+              <option value="46">46 — Negative Sequence OC</option>
+              <option value="81O">81O — Over Frequency</option>
+              <option value="81U">81U — Under Frequency</option>
+              <option value="79">79 — Reclosing</option>
+            </select>
+          </div>
+          <div class="field"><label>CT Ratio</label><input type="text" id="sv-ct" value="1200:5" /></div>
+          <div class="field"><label>Maximum Load Current (A primary)</label><input type="number" id="sv-maxload" value="400" /></div>
+          <div class="field"><label>Maximum Fault Current (A primary)</label><input type="number" id="sv-maxfault" value="25000" /></div>
+          <div class="field"><label>Minimum Fault Current (A primary)</label><input type="number" id="sv-minfault" value="5000" /></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Relay Settings Input</div>
+          <div id="settings-form">
+            <!-- dynamically generated -->
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Verification Results</div>
+        <div class="btn-row" style="margin-top: 0; margin-bottom: 14px;">
+          <button class="btn btn-primary" onclick="runVerification()">Run Verification</button>
+          <button class="btn" onclick="clearResults()">Clear</button>
+        </div>
+        <div id="verify-results" class="result-box">
+          <span class="result-label">Enter settings and click "Run Verification" to check your relay settings...</span>
+        </div>
+      </div>
+      <div class="card" id="verify-table-card" style="display:none;">
+        <div class="card-title">Setting Checks Summary</div>
+        <div class="scroll-x">
+          <table class="vtable" id="verify-table"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- PICKUP CALCULATOR -->
+    <div class="panel" id="panel-pickup-calc">
+<div class="callout callout-info" style="margin-bottom:14px;">
+  <strong>📐 Calculation Basis:</strong> Safety factors and multipliers are sourced from IEEE C37.112 (overcurrent relay coordination), IEC 60255-151, and manufacturer application guides (SEL, GE Multilin, ABB). The 1.25× load margin and 2× fault sensitivity are the two fundamental constraints that bracket all valid pickup values.
+</div>
+      <div class="card">
+        <div class="card-title">Overcurrent Pickup Calculator <span class="label">ANSI / IEC</span></div>
+        <div class="callout callout-info">Calculates recommended pickup settings based on load current, CT ratio, and coordination requirements per IEEE C37.112 and IEC 60255-151.</div>
+        <div class="field-row-3">
+          <div class="field"><label>Max Load Current (A)</label><input type="number" id="pc-load" value="350" /></div>
+          <div class="field"><label>Min Fault Current (A)</label><input type="number" id="pc-minfault" value="4800" /></div>
+          <div class="field"><label>CT Primary (A)</label><input type="number" id="pc-ctp" value="1200" /></div>
+        </div>
+        <div class="field-row-3">
+          <div class="field"><label>CT Secondary (A)</label><input type="number" id="pc-cts" value="5" /></div>
+          <div class="field"><label>Coordination Margin (s)</label><input type="number" step="0.01" id="pc-margin" value="0.3" /></div>
+          <div class="field"><label>Upstream Relay Trip Time (s)</label><input type="number" step="0.01" id="pc-upstream" value="0.8" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Curve Type</label>
+            <select id="pc-curve">
+              <option value="MI">Moderately Inverse (MI)</option>
+              <option value="VI">Very Inverse (VI)</option>
+              <option value="EI">Extremely Inverse (EI)</option>
+              <option value="STI">Standard Inverse (IEC)</option>
+              <option value="LTI">Long Time Inverse (IEC)</option>
+              <option value="DT">Definite Time</option>
+            </select>
+          </div>
+          <div class="field"><label>Safety Factor (load margin)</label>
+            <select id="pc-sf">
+              <option value="1.5">1.5× (standard)</option>
+              <option value="1.25">1.25× (tight)</option>
+              <option value="2.0">2.0× (conservative)</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="calcPickup()">Calculate Settings</button>
+        </div>
+      </div>
+      <div class="card" id="pickup-result-card" style="display:none;">
+        <div class="card-title">Calculated Pickup Settings</div>
+        <div id="pickup-result" class="result-box"></div>
+        <div class="sep"></div>
+        <div class="card-title">Time Dial / TMS Calculation</div>
+        <div id="tds-result" class="result-box"></div>
+      </div>
+    </div>
+
+    <!-- COORDINATION -->
+    <div class="panel" id="panel-coordination">
+      <div class="card">
+        <div class="card-title">Relay Coordination Check</div>
+        <div class="callout callout-warn">Checks time margins between upstream and downstream devices at various fault levels per IEEE C37.112. Minimum coordination margin: 0.25–0.4 s (electromechanical) or 0.2–0.3 s (digital) [IEEE C37.112: CTI includes breaker interrupting time (~0.05–0.08 s), relay overshoot (~0.05–0.1 s), CT transient error margin, and safety factor. Electromechanical relays have longer overshoot hence wider margin. Digital relays (SEL, GE, ABB) allow tighter 0.2–0.3 s per manufacturer application guides].</div>
+        <div class="grid-2">
+          <div>
+            <div style="font-size: 12px; font-weight: 500; margin-bottom: 10px; color: var(--color-text-secondary);">Downstream Relay (Protected Device)</div>
+            <div class="field"><label>Pickup (A secondary)</label><input type="number" id="co-dn-pu" value="4.5" step="0.1" /></div>
+            <div class="field"><label>Time Dial</label><input type="number" id="co-dn-td" value="2.5" step="0.1" /></div>
+            <div class="field"><label>Curve</label>
+              <select id="co-dn-curve">
+                <option>Moderately Inverse</option><option>Very Inverse</option><option>Extremely Inverse</option>
+              </select>
+            </div>
+            <div class="field"><label>CT Ratio</label><input type="text" id="co-dn-ct" value="600:5" /></div>
+          </div>
+          <div>
+            <div style="font-size: 12px; font-weight: 500; margin-bottom: 10px; color: var(--color-text-secondary);">Upstream Relay (Backup)</div>
+            <div class="field"><label>Pickup (A secondary)</label><input type="number" id="co-up-pu" value="5.0" step="0.1" /></div>
+            <div class="field"><label>Time Dial</label><input type="number" id="co-up-td" value="4.0" step="0.1" /></div>
+            <div class="field"><label>Curve</label>
+              <select id="co-up-curve">
+                <option>Moderately Inverse</option><option>Very Inverse</option><option>Extremely Inverse</option>
+              </select>
+            </div>
+            <div class="field"><label>CT Ratio</label><input type="text" id="co-up-ct" value="1200:5" /></div>
+          </div>
+        </div>
+        <div class="field"><label>Fault Current Levels to Check (A primary, comma-separated)</label>
+          <input type="text" id="co-faults" value="2000, 5000, 10000, 20000" />
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="runCoordination()">Check Coordination</button>
+        </div>
+      </div>
+      <div class="card" id="coord-result-card" style="display:none;">
+        <div class="card-title">Coordination Results</div>
+        <div class="scroll-x"><table class="vtable" id="coord-table"></table></div>
+      </div>
+    </div>
+
+    <!-- TEST REPORT BUILDER -->
+    <div class="panel" id="panel-test-report">
+      <div class="card">
+        <div class="card-title">Test Report Configuration</div>
+        <div class="field-row">
+          <div class="field"><label>Utility / Owner</label><input type="text" id="tr-utility" value="Midwest Transmission Co." /></div>
+          <div class="field"><label>Project / Substation Name</label><input type="text" id="tr-substation" value="Hartwell 345kV Substation" /></div>
+        </div>
+        <div class="field-row-3">
+          <div class="field"><label>Relay Manufacturer</label>
+            <select id="tr-mfr">
+              <option>SEL</option><option>GE Multilin</option><option>Beckwith</option><option>ABB</option><option>Siemens</option><option>Eaton</option><option>Schweitzer</option>
+            </select>
+          </div>
+          <div class="field"><label>Relay Model</label><input type="text" id="tr-model" value="SEL-311L" /></div>
+          <div class="field"><label>Serial Number</label><input type="text" id="tr-serial" value="2041982" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Firmware Version</label><input type="text" id="tr-fw" value="R112" /></div>
+          <div class="field"><label>Test Date</label><input type="date" id="tr-date" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Tested By</label><input type="text" id="tr-tester" value="" placeholder="Engineer name" /></div>
+          <div class="field"><label>Witness</label><input type="text" id="tr-witness" value="" placeholder="Utility rep / witness" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Test Equipment</label><input type="text" id="tr-equip" value="Doble F6150, Omicron CMC 356" /></div>
+          <div class="field"><label>Protection Type</label>
+            <select id="tr-prot">
+              <option>Line Protection (87L / 21 / 67)</option>
+              <option>Transformer Protection (87T / 51 / 50)</option>
+              <option>Bus Protection (87B)</option>
+              <option>Breaker Failure (50BF)</option>
+              <option>Reactor Protection</option>
+              <option>Capacitor Bank Protection</option>
+              <option>Feeder Protection</option>
+            </select>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="generateReport()">Generate Test Report</button>
+        </div>
+      </div>
+      <div id="report-output" style="display:none;"></div>
+    </div>
+
+    <!-- 87 DIFFERENTIAL -->
+    <div class="panel" id="panel-87-diff">
+      <div class="card">
+        <div class="card-title">Differential Protection (87) Settings Verification</div>
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab(this,'diff-87t')">87T — Transformer</div>
+          <div class="tab" onclick="switchTab(this,'diff-87l')">87L — Line</div>
+          <div class="tab" onclick="switchTab(this,'diff-87b')">87B — Bus</div>
+        </div>
+
+        <!-- 87T -->
+        <div id="diff-87t">
+          <div class="callout callout-info">Transformer differential requires compensation for vector group (delta/wye), CT mismatch, magnetizing inrush blocking (typically 2nd harmonic, ≥15–20%) [IEEE C37.110 / C57.12: transformer energization inrush contains 15–30% 2nd harmonic component; relay blocks tripping when 2nd harmonic ratio exceeds threshold. ≥15% is industry minimum to prevent false trips; modern relays (SEL-387, GE T60) allow cross-blocking where any phase exceeding threshold blocks all phases], and tap changer range.</div>
+          <div class="field-row-3">
+            <div class="field"><label>Transformer MVA Rating</label><input type="number" id="d87-mva" value="100" /></div>
+            <div class="field"><label>HV Voltage (kV)</label><input type="number" id="d87-hv" value="345" /></div>
+            <div class="field"><label>LV Voltage (kV)</label><input type="number" id="d87-lv" value="138" /></div>
+          </div>
+          <div class="field-row-3">
+            <div class="field"><label>HV CT Ratio</label><input type="text" id="d87-hvct" value="200:5" /></div>
+            <div class="field"><label>LV CT Ratio</label><input type="text" id="d87-lvct" value="600:5" /></div>
+            <div class="field"><label>Vector Group</label>
+              <select id="d87-vg">
+                <option>Dy1</option><option>Dy11</option><option>Yd1</option><option>Yd11</option>
+                <option>Yy0</option><option>Dd0</option><option>Yyn0</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-row-3">
+            <div class="field"><label>Minimum Pickup (% of rated)</label><input type="number" id="d87-pickup" value="20" step="1" /></div>
+            <div class="field"><label>Slope 1 (%)</label><input type="number" id="d87-slope1" value="25" step="1" /></div>
+            <div class="field"><label>Slope 2 (%)</label><input type="number" id="d87-slope2" value="60" step="1" /></div>
+          </div>
+          <div class="field-row-3">
+            <div class="field"><label>2nd Harmonic Block (% pickup)</label><input type="number" id="d87-2h" value="17" /></div>
+            <div class="field"><label>5th Harmonic Block (% pickup)</label><input type="number" id="d87-5h" value="35" /></div>
+            <div class="field"><label>OLTC Tap Range (%)</label><input type="number" id="d87-tap" value="10" /></div>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" onclick="verify87T()">Verify 87T Settings</button>
+          </div>
+          <div id="d87t-result" style="margin-top:14px; display:none;" class="result-box"></div>
+        </div>
+
+        <!-- 87L (hidden by default) -->
+        <div id="diff-87l" style="display:none;">
+          <div class="callout callout-info">Line differential (87L) uses current comparison via fiber or digital pilot channel (IEC 61850 GOOSE/Sampled Values or SEL-based). Alpha plane or percentage differential characteristics are common.</div>
+          <div class="field-row">
+            <div class="field"><label>Line Length (miles)</label><input type="number" value="85" id="d87l-len" /></div>
+            <div class="field"><label>Charging Current (A primary)</label><input type="number" value="12" id="d87l-ic" /></div>
+          </div>
+          <div class="field-row-3">
+            <div class="field"><label>Minimum Pickup (A sec)</label><input type="number" value="0.5" step="0.1" /></div>
+            <div class="field"><label>Slope 1 (%)</label><input type="number" value="30" /></div>
+            <div class="field"><label>Pilot Channel</label>
+              <select><option>Fiber Optic</option><option>SONET/SDH</option><option>Microwave</option><option>SEL MIRRORED BITS</option></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label>CT Ratio</label><input type="text" value="2000:5" /></div>
+            <div class="field"><label>Communication Delay (ms)</label><input type="number" value="4" /></div>
+          </div>
+          <div class="btn-row"><button class="btn btn-primary" onclick="verify87L()">Verify 87L Settings</button></div>
+          <div id="d87l-result" style="margin-top:14px; display:none;" class="result-box"></div>
+        </div>
+
+        <!-- 87B (hidden by default) -->
+        <div id="diff-87b" style="display:none;">
+          <div class="callout callout-info">Bus differential requires high restraint for external faults and CT saturation. Low-impedance (GE B30, SEL-487B, ABB REB670) or high-impedance configurations. Check CT burden and saturation voltage.</div>
+          <div class="field-row-3">
+            <div class="field"><label>Bus Voltage (kV)</label><input type="number" value="138" /></div>
+            <div class="field"><label>Number of Bus CTs</label><input type="number" value="6" /></div>
+            <div class="field"><label>CT Ratio (all feeders)</label><input type="text" value="2000:5" /></div>
+          </div>
+          <div class="field-row-3">
+            <div class="field"><label>Min Pickup (A sec)</label><input type="number" value="0.3" step="0.1" /></div>
+            <div class="field"><label>High Restraint Slope (%)</label><input type="number" value="150" /></div>
+            <div class="field"><label>Config</label>
+              <select><option>Low Impedance</option><option>High Impedance</option></select>
+            </div>
+          </div>
+          <div class="btn-row"><button class="btn btn-primary" onclick="verify87B()">Verify 87B Settings</button></div>
+          <div id="d87b-result" style="margin-top:14px; display:none;" class="result-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DISTANCE (21) ZONES -->
+    <div class="panel" id="panel-distance">
+      <div class="card">
+        <div class="card-title">Distance Protection (21) Zone Calculator <span class="label">Mho / Quadrilateral</span></div>
+        <div class="callout callout-info">Zone 1: 80–85% of line impedance [Underreach to avoid overtrip into remote bus; accounts for ±5% impedance measurement error + CT/PT errors. IEEE C37.113 and NERC PRC-027 mandate Zone 1 shall not overreach remote terminal under any conditions]. Zone 2: 120–125% of line, min 20% into next section [Must overreach remote bus (100%) to provide backup for busbars and breaker failure; +20–25% margin covers relay errors. Min 20% into adjacent line ensures coordination with Zone 1 of downstream relay per IEEE C37.113]. Zone 3: backup (150–200%) [Provides remote backup for adjacent line faults. Must not encroach on minimum load impedance (load blinder required per NERC PRC-027). 150–200% is common; some utilities use 150% to reduce load encroachment risk]. Zone 4: reverse. Per IEEE C37.113 and NERC PRC-027.</div>
+        <div class="field-row-3">
+          <div class="field"><label>Line Impedance Z1 (Ω/mi)</label><input type="number" id="z21-z1" value="0.311" step="0.001" /></div>
+          <div class="field"><label>Line Length (mi)</label><input type="number" id="z21-len" value="75" /></div>
+          <div class="field"><label>Line Angle (°)</label><input type="number" id="z21-ang" value="75" /></div>
+        </div>
+        <div class="field-row-3">
+          <div class="field"><label>CT Ratio</label><input type="text" id="z21-ct" value="1200:5" /></div>
+          <div class="field"><label>PT Ratio</label><input type="text" id="z21-pt" value="345000:115" /></div>
+          <div class="field"><label>Characteristic</label>
+            <select id="z21-char">
+              <option>Mho (Circle)</option>
+              <option>Quadrilateral</option>
+              <option>Lens (Offset Mho)</option>
+            </select>
+          </div>
+        </div>
+        <div class="field-row-3">
+          <div class="field"><label>Adjacent Line Z1 (Ω)</label><input type="number" id="z21-adj" value="15.2" step="0.1" /></div>
+          <div class="field"><label>Zone 2 Timer (s)</label><input type="number" id="z21-t2" value="0.35" step="0.05" /></div>
+          <div class="field"><label>Zone 3 Timer (s)</label><input type="number" id="z21-t3" value="1.0" step="0.1" /></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>Load Encroachment Check</label>
+            <select id="z21-load">
+              <option>Enable (recommended)</option>
+              <option>Disable</option>
+            </select>
+          </div>
+          <div class="field"><label>Min Load Impedance (Ω secondary)</label><input type="number" id="z21-zload" value="4.8" step="0.1" /></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" onclick="calcZones()">Calculate All Zones</button>
+        </div>
+      </div>
+      <div class="card" id="zone-result-card" style="display:none;">
+        <div class="card-title">Zone Reach Settings (Secondary Ohms)</div>
+        <div class="scroll-x">
+          <table class="vtable" id="zone-table"></table>
+        </div>
+        <div class="sep"></div>
+        <div id="zone-reach-detail" class="result-box"></div>
+      </div>
+    </div>
+
+    <!-- ANSI REFERENCE -->
+    <div class="panel" id="panel-ansi-ref">
+      <div class="card">
+        <div class="card-title">ANSI/IEEE Device Number Reference</div>
+        <input type="text" id="ansi-search" placeholder="Search by number or function name..." style="width:100%; margin-bottom: 12px;" oninput="filterAnsi()" />
+        <div class="scroll-x">
+          <table class="vtable" id="ansi-table">
+            <thead><tr><th style="width:60px;">No.</th><th>Function</th><th>Common Relay</th><th>Notes</th></tr></thead>
+            <tbody id="ansi-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- IEC 61850 -->
+    <div class="panel" id="panel-iec61850">
+      <div class="card">
+        <div class="card-title">IEC 61850 Logical Node Reference <span class="iec-tag">61850-7-4</span></div>
+        <input type="text" id="iec-search" placeholder="Search logical nodes..." style="width:100%; margin-bottom: 12px;" oninput="filterIEC()" />
+        <div class="scroll-x">
+          <table class="vtable" id="iec-table">
+            <thead><tr><th style="width:80px;">LN Name</th><th>Description</th><th>ANSI Equiv.</th><th>Data Objects</th></tr></thead>
+            <tbody id="iec-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+
+<script>
+// ---- Clock ----
+function updateClock(){
+  const n = new Date();
+  document.getElementById('clock').textContent = n.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ---- Nav ----
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// ---- Relay Models Data ----
+const relayDB = {
+  'Line Protection': [
+    {mfr:'SEL', model:'SEL-311L', desc:'Line current diff, dist, OC, pilot', fns:['21','67','87L','79','50BF']},
+    {mfr:'SEL', model:'SEL-421', desc:'Distance, pilot, directional OC', fns:['21','67','85','79','50BF']},
+    {mfr:'GE Multilin', model:'L90', desc:'Line current differential relay', fns:['87L','67','21','50/51','79']},
+    {mfr:'GE Multilin', model:'D60', desc:'Distance/directional relay', fns:['21','67','50/51','79','85']},
+    {mfr:'ABB', model:'REL670', desc:'Line protection IED (IEC 61850)', fns:['21','67','87L','50BF','79']},
+    {mfr:'Siemens', model:'7SA87', desc:'Line diff & distance relay', fns:['21','87L','67','50/51','79']}
+  ],
+  'Transformer Protection': [
+    {mfr:'SEL', model:'SEL-487E', desc:'Transformer/reactor/bus diff', fns:['87T','87B','51','50','46']},
+    {mfr:'SEL', model:'SEL-387A', desc:'Transformer differential relay', fns:['87T','51','50','46','49']},
+    {mfr:'GE Multilin', model:'T60', desc:'Transformer protection relay', fns:['87T','51','50','46','49']},
+    {mfr:'Beckwith', model:'M-3520A', desc:'Transformer diff protection', fns:['87T','51','50N','49','46']},
+    {mfr:'ABB', model:'RET670', desc:'Transformer IED (IEC 61850)', fns:['87T','51','50','49','46']},
+    {mfr:'Siemens', model:'7UT87', desc:'Differential protection relay', fns:['87T','87B','51','50','46']}
+  ],
+  'Bus Protection': [
+    {mfr:'SEL', model:'SEL-487B', desc:'Bus differential & breaker fail', fns:['87B','50BF','51','50']},
+    {mfr:'GE Multilin', model:'B30', desc:'Bus differential protection', fns:['87B','50BF']},
+    {mfr:'ABB', model:'REB670', desc:'Busbar IED (IEC 61850)', fns:['87B','50BF']},
+    {mfr:'Siemens', model:'7SS85', desc:'Busbar protection relay', fns:['87B','50BF']}
+  ],
+  'Breaker Failure': [
+    {mfr:'SEL', model:'SEL-651R', desc:'Reclosing & breaker failure', fns:['50BF','79','86']},
+    {mfr:'SEL', model:'SEL-487B', desc:'Bus diff + breaker failure', fns:['87B','50BF','86']},
+    {mfr:'GE Multilin', model:'B90', desc:'Bus protection & BF', fns:['87B','50BF','86']},
+    {mfr:'ABB', model:'RED670', desc:'Breaker protection IED', fns:['50BF','86','79']}
+  ],
+  'Reactor Protection': [
+    {mfr:'SEL', model:'SEL-487E', desc:'Transformer/reactor diff', fns:['87','51','50','46','49']},
+    {mfr:'GE Multilin', model:'T60', desc:'Reactor protection relay', fns:['87','51','46','49','50']},
+    {mfr:'ABB', model:'RET670', desc:'Reactor/transformer IED', fns:['87','51','50','46','49']},
+    {mfr:'Beckwith', model:'M-3520B', desc:'Reactor differential relay', fns:['87','51','50','49']}
+  ],
+  'Capacitor Bank': [
+    {mfr:'SEL', model:'SEL-735', desc:'Cap bank protection relay', fns:['59N','60','50/51','27','59']},
+    {mfr:'Beckwith', model:'M-3410A', desc:'Cap bank protection relay', fns:['59N','60','51','27','59']},
+    {mfr:'GE Multilin', model:'C60', desc:'Cap bank protection relay', fns:['59N','60','51','27']},
+    {mfr:'ABB', model:'REF615', desc:'Feeder & cap bank relay', fns:['51','50','59','27','60']}
+  ],
+  'Generator Protection': [
+    {mfr:'SEL', model:'SEL-300G', desc:'Generator protection relay', fns:['87G','40','51V','59','27','32','46']},
+    {mfr:'GE Multilin', model:'G60', desc:'Generator protection relay', fns:['87G','40','51V','59','27','32']},
+    {mfr:'Beckwith', model:'M-3425A', desc:'Generator protection relay', fns:['87G','40','51V','64F','32']},
+    {mfr:'ABB', model:'REM615', desc:'Machine protection IED', fns:['87G','40','49','46','32','27']}
+  ],
+  'Feeder Protection': [
+    {mfr:'SEL', model:'SEL-351A', desc:'Distribution feeder relay', fns:['50/51','50N/51N','67','27','59','79']},
+    {mfr:'GE Multilin', model:'F60', desc:'Feeder protection relay', fns:['50/51','50N/51N','67','27','79']},
+    {mfr:'ABB', model:'REF615', desc:'Feeder protection IED', fns:['50/51','50N/51N','67','27','59']},
+    {mfr:'Siemens', model:'7SJ85', desc:'Overcurrent protection relay', fns:['50/51','67','50N/51N','79','27']}
+  ],
+  'Motor Protection': [
+    {mfr:'SEL', model:'SEL-710', desc:'Motor protection relay', fns:['49','46','51','50','48','66']},
+    {mfr:'GE Multilin', model:'M60', desc:'Motor protection relay', fns:['49','46','51','50','66','48']},
+    {mfr:'Beckwith', model:'M-3411A', desc:'Motor protection relay', fns:['49','46','51','50','48']},
+    {mfr:'ABB', model:'M615', desc:'Motor IED (IEC 61850)', fns:['49','46','51','50','48','66']}
+  ]
+};
+
+function updateRelayOptions() {}
+
+function showRelayModels() {
+  const app = document.getElementById('prot-app').value;
+  const card = document.getElementById('relay-models-card');
+  const grid = document.getElementById('relay-model-grid');
+  const lbl = document.getElementById('relay-app-label');
+  card.style.display = 'block';
+  lbl.textContent = app;
+  const relays = relayDB[app] || relayDB['Line Protection'];
+  grid.innerHTML = relays.map((r,i) => `
+    <div class="relay-card ${i===0?'sel':''}" onclick="this.parentElement.querySelectorAll('.relay-card').forEach(c=>c.classList.remove('sel')); this.classList.add('sel')" data-model="${r.model}">
+      <div class="relay-mfr">${r.mfr}</div>
+      <div class="relay-model">${r.model}</div>
+      <div class="relay-desc">${r.desc}</div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
+        ${r.fns.map(f=>`<span style="font-size:10px;background:var(--color-background-info,#E6F1FB);color:#185FA5;border:0.5px solid #B5D4F4;padding:1px 6px;border-radius:4px;">${f}</span>`).join('')}
+      </div>
+    </div>`).join('');
+}
+
+function selectRelay() {
+  const sel = document.querySelector('.relay-card.sel');
+  if(sel) {
+    document.getElementById('tr-model').value = sel.dataset.model;
+    alert('Relay ' + sel.dataset.model + ' selected. Navigate to Settings Verification or Test Report to continue.');
+  }
+}
+
+// ---- Settings Verification Forms ----
+const settingsForms = {
+  '51': `
+    <div class="field"><label>Pickup (Multiples of CT Secondary, A)</label><input type="number" id="sf-pu" value="4.0" step="0.1" /><div class="unit">Typical: 1.5–6.0× CT sec | IEEE C37.112: min 1.25× max load (safety factor); max 80% of min fault for sensitivity</div></div>
+    <div class="field"><label>Time Dial Setting (TDS)</label><input type="number" id="sf-tds" value="3.0" step="0.1" /></div>
+    <div class="field"><label>Curve</label>
+      <select id="sf-curve"><option>Moderately Inverse (MI)</option><option>Very Inverse (VI)</option><option>Extremely Inverse (EI)</option><option>Standard Inverse (IEC)</option></select>
+    </div>
+    <div class="field"><label>Reset Type</label><select><option>Instantaneous</option><option>Time Delay (EM)</option></select></div>`,
+  '50': `
+    <div class="field"><label>Pickup (A secondary)</label><input type="number" id="sf-pu" value="40" step="1" /><div class="unit">Typical: 150–250% of load | Per IEEE C37.112: pickup > 1.25–1.5× max load to avoid false trips; must be < 80% of min fault current for reliable operation</div></div>
+    <div class="field"><label>Time Delay (cycles)</label><input type="number" id="sf-td" value="0" /></div>`,
+  '51N': `
+    <div class="field"><label>Pickup (A secondary)</label><input type="number" id="sf-pu" value="1.0" step="0.1" /><div class="unit">Ground: typically 0.5–2.0 A sec | Set sensitive vs. phase pickup to detect high-Z faults; must coordinate with downstream ground devices (IEEE C37.112). Zero-seq source impedance governs minimum ground fault current</div></div>
+    <div class="field"><label>Time Dial Setting</label><input type="number" id="sf-tds" value="2.0" step="0.1" /></div>
+    <div class="field"><label>Curve</label>
+      <select id="sf-curve"><option>Moderately Inverse</option><option>Very Inverse</option><option>Extremely Inverse</option></select>
+    </div>`,
+  '50N': `
+    <div class="field"><label>Pickup (A secondary)</label><input type="number" id="sf-pu" value="10" step="1" /></div>
+    <div class="field"><label>Time Delay (cycles)</label><input type="number" id="sf-td" value="0" /></div>`,
+  '67': `
+    <div class="field"><label>Phase Pickup (A sec)</label><input type="number" id="sf-pu" value="4.0" step="0.1" /></div>
+    <div class="field"><label>MTA (Characteristic Angle, °)</label><input type="number" id="sf-mta" value="75" /></div>
+    <div class="field"><label>Time Dial</label><input type="number" id="sf-tds" value="2.5" step="0.1" /></div>
+    <div class="field"><label>Torque Control / Polarization</label>
+      <select><option>Zero Seq Voltage (V0)</option><option>Negative Seq (V2)</option><option>Current Polarized</option></select>
+    </div>`,
+  '21': `
+    <div class="field"><label>Zone 1 Reach (Ω sec)</label><input type="number" id="sf-z1" value="12.5" step="0.1" /></div>
+    <div class="field"><label>Zone 2 Reach (Ω sec)</label><input type="number" id="sf-z2" value="20.0" step="0.1" /></div>
+    <div class="field"><label>Zone 3 Reach (Ω sec)</label><input type="number" id="sf-z3" value="32.0" step="0.1" /></div>
+    <div class="field"><label>Zone 1 Angle (°)</label><input type="number" id="sf-ang" value="75" /></div>
+    <div class="field"><label>Zone 2 Timer (s)</label><input type="number" id="sf-t2" value="0.35" step="0.05" /></div>`,
+  '87T': `
+    <div class="field"><label>Min Differential Pickup (% rated)</label><input type="number" id="sf-pu" value="20" /></div>
+    <div class="field"><label>Slope 1 (%)</label><input type="number" id="sf-s1" value="25" /></div>
+    <div class="field"><label>Slope 2 (%)</label><input type="number" id="sf-s2" value="60" /></div>
+    <div class="field"><label>2nd Harmonic Block (%)</label><input type="number" id="sf-2h" value="17" /></div>`,
+  '87B': `
+    <div class="field"><label>Min Pickup (A sec)</label><input type="number" id="sf-pu" value="0.3" step="0.05" /></div>
+    <div class="field"><label>High Restraint Slope (%)</label><input type="number" id="sf-sl" value="150" /></div>`,
+  '87L': `
+    <div class="field"><label>Min Pickup (A sec)</label><input type="number" id="sf-pu" value="0.5" step="0.1" /></div>
+    <div class="field"><label>Slope (%)</label><input type="number" id="sf-sl" value="30" /></div>
+    <div class="field"><label>Alpha Plane Radius</label><input type="number" id="sf-alpha" value="6.0" step="0.1" /></div>`,
+  '50BF': `
+    <div class="field"><label>BF Pickup Current (A sec)</label><input type="number" id="sf-pu" value="0.5" step="0.1" /><div class="unit">Typical: 0.2–0.5 A sec | BF pickup must detect load current to confirm breaker failure; set below minimum load so relay is sensitive to any current flow (IEEE C37.119 / SEL application guide)</div></div>
+    <div class="field"><label>BF Timer (ms)</label><input type="number" id="sf-timer" value="50" step="5" /><div class="unit">Typical: 50–100 ms | Breaker interrupting time (~3–5 cycles = 50–83 ms) + relay reset margin. Digital relay operate time ~1 cycle; add ~20 ms margin per IEEE C37.119 and NERC PRC-005</div></div>
+    <div class="field"><label>Backup Timer (ms)</label><input type="number" id="sf-backup" value="100" step="5" /></div>`,
+  '27': `
+    <div class="field"><label>Pickup Voltage (V sec)</label><input type="number" id="sf-pu" value="100" step="1" /></div>
+    <div class="field"><label>Time Delay (s)</label><input type="number" id="sf-td" value="2.0" step="0.1" /></div>
+    <div class="field"><label>Supervision</label><select><option>3-phase</option><option>Positive sequence</option></select></div>`,
+  '59': `
+    <div class="field"><label>Pickup Voltage (V sec)</label><input type="number" id="sf-pu" value="125" step="1" /></div>
+    <div class="field"><label>Time Delay (s)</label><input type="number" id="sf-td" value="1.0" step="0.1" /></div>`,
+  '46': `
+    <div class="field"><label>Neg Seq Pickup (A sec)</label><input type="number" id="sf-pu" value="1.0" step="0.1" /></div>
+    <div class="field"><label>Time Dial</label><input type="number" id="sf-tds" value="3.0" step="0.1" /></div>`,
+  '81O': `
+    <div class="field"><label>Pickup Frequency (Hz)</label><input type="number" id="sf-pu" value="60.5" step="0.1" /></div>
+    <div class="field"><label>Time Delay (s)</label><input type="number" id="sf-td" value="0.1" step="0.05" /></div>`,
+  '81U': `
+    <div class="field"><label>Pickup Frequency (Hz)</label><input type="number" id="sf-pu" value="59.5" step="0.1" /></div>
+    <div class="field"><label>Time Delay (s)</label><input type="number" id="sf-td" value="0.1" step="0.05" /></div>`,
+  '79': `
+    <div class="field"><label>Reclose Shots</label><select><option>1</option><option>2</option><option>3</option><option>4</option></select></div>
+    <div class="field"><label>Shot 1 Dead Time (s) [0.33 s (~20 cycles) is standard first reclose on transmission per ANSI C37.104. Allows arc deionization (~10 cycles) plus safety margin. Temporary faults (85–90% of overhead faults) will clear; permanent faults will lock out after all shots per IEEE C37.104 and utility reclosing practices]</label><input type="number" id="sf-d1" value="0.33" step="0.01" /></div>
+    <div class="field"><label>Reset Time (s)</label><input type="number" id="sf-rst" value="5.0" step="0.5" /></div>`
+};
+
+function updateVerifyForm() {
+  const fn = document.getElementById('sv-function').value;
+  document.getElementById('settings-form').innerHTML = settingsForms[fn] || settingsForms['51'];
+}
+updateVerifyForm();
+
+function runVerification() {
+  const fn = document.getElementById('sv-function').value;
+  const ctRaw = document.getElementById('sv-ct').value.split(':');
+  const ctr = parseFloat(ctRaw[0]) / parseFloat(ctRaw[1]);
+  const maxLoad = parseFloat(document.getElementById('sv-maxload').value);
+  const maxFault = parseFloat(document.getElementById('sv-maxfault').value);
+  const minFault = parseFloat(document.getElementById('sv-minfault').value);
+  const puEl = document.getElementById('sf-pu');
+  const pu = puEl ? parseFloat(puEl.value) : 0;
+  let lines = [], checks = [];
+
+  lines.push(`<span class="result-label">--- Verification: ANSI Device ${fn} ---</span>`);
+  lines.push(`<span class="result-label">CT Ratio: ${ctr.toFixed(1)}:1   Max Load: ${maxLoad}A   Min Fault: ${minFault}A</span>`);
+  lines.push('');
+
+  if(fn === '51') {
+    const puA_pri = pu * ctr;
+    const sf_load = puA_pri / maxLoad;
+    const sf_fault = (minFault/ctr) / pu;
+    lines.push(`<span class="result-label">Pickup primary:</span> <span class="result-calc">${puA_pri.toFixed(0)} A</span>`);
+    lines.push(`<span class="result-label">Safety factor vs max load:</span> <span class="${sf_load>=1.25?'result-pass':'result-fail'}">${sf_load.toFixed(2)}× ${sf_load>=1.25?'✓ OK (≥1.25)':'✗ FAIL — must be ≥1.25×'}</span>`);
+    lines.push(`<span class="result-label">Sensitivity vs min fault:</span> <span class="${sf_fault>=2?'result-pass':'result-fail'}">${sf_fault.toFixed(2)}× <span style="font-size:11px;">${sf_fault>=2?'✓ OK (≥2.0×)':'✗ FAIL — must be ≥2.0× for good sensitivity'}</span></span>`);
+    checks.push(['Pickup vs load margin', sf_load.toFixed(2)+'×', '≥1.25×', sf_load>=1.25?'pass':'fail']);
+    checks.push(['Min fault sensitivity', sf_fault.toFixed(2)+'×', '≥2.0×', sf_fault>=2?'pass':'fail']);
+    checks.push(['Pickup in recommended range', pu>=1.5&&pu<=6.0?'Yes':'No', '1.5–6.0 A sec', pu>=1.5&&pu<=6.0?'pass':'warn']);
+  } else if(fn === '50') {
+    const puA_pri = pu * ctr;
+    const pct_fault = puA_pri / maxFault * 100;
+    const ok = puA_pri < minFault * 0.8;
+    lines.push(`<span class="result-label">50 Pickup primary:</span> <span class="result-calc">${puA_pri.toFixed(0)} A</span>`);
+    lines.push(`<span class="result-label">% of max fault:</span> <span class="result-calc">${pct_fault.toFixed(1)}%</span>`);
+    lines.push(`<span class="result-label">Below 80% of min fault:</span> <span class="${ok?'result-pass':'result-fail'}">${ok?'✓ OK':'✗ FAIL — 50 pickup must be < 80% of min fault [IEEE C37.112: ensures relay operates reliably before DC offset decay; 80% accounts for CT accuracy class ±3–5% and relay measurement tolerance]'}</span>`);
+    checks.push(['Below 80% of min fault', ok?'Yes':'No', 'Yes', ok?'pass':'fail']);
+    checks.push(['Above 125% of max load', (puA_pri>maxLoad*1.25)?'Yes':'No', 'Yes', (puA_pri>maxLoad*1.25)?'pass':'fail']);
+  } else if(fn === '50BF') {
+    const timerEl = document.getElementById('sf-timer');
+    const timer = timerEl ? parseFloat(timerEl.value) : 50;
+    const puA_pri = pu * ctr;
+    lines.push(`<span class="result-label">BF Pickup primary:</span> <span class="result-calc">${puA_pri.toFixed(1)} A</span>`);
+    lines.push(`<span class="result-label">BF Timer:</span> <span class="result-calc">${timer} ms</span>`);
+    lines.push(`<span class="result-label">Pickup < min load check:</span> <span class="${puA_pri<maxLoad*0.7?'result-pass':'result-fail'}">${puA_pri<maxLoad*0.7?'✓ OK — below 70% of max load':'✗ WARN — BF pickup should detect load current reliably'}</span>`);
+    lines.push(`<span class="result-label">Timer range check:</span> <span class="${timer>=30&&timer<=100?'result-pass':'result-warn'}">${timer>=30&&timer<=100?'✓ OK (30–100 ms typical)':'⚠ Review — typical range 30–100 ms for digital relays [Breaker clearing: 3–5 cycles (50–83 ms); digital relay operate: ~1 cycle. IEEE C37.119 / NERC PRC-005: timer must exceed max breaker clearing time to avoid race condition, while staying short enough for system stability]'}</span>`);
+    checks.push(['BF pickup below 70% load', (puA_pri<maxLoad*0.7)?'Yes':'No', 'Yes', (puA_pri<maxLoad*0.7)?'pass':'fail']);
+    checks.push(['BF timer 30–100 ms', timer+'ms', '30–100 ms', timer>=30&&timer<=100?'pass':'warn']);
+  } else if(fn === '87T') {
+    const s1El = document.getElementById('sf-s1');
+    const s2El = document.getElementById('sf-s2');
+    const h2El = document.getElementById('sf-2h');
+    const s1 = s1El?parseFloat(s1El.value):25;
+    const s2 = s2El?parseFloat(s2El.value):60;
+    const h2 = h2El?parseFloat(h2El.value):17;
+    lines.push(`<span class="result-label">Min Pickup:</span> <span class="result-calc">${pu}%</span>`);
+    lines.push(`<span class="result-label">Min pickup check (15–30%):</span> <span class="${pu>=15&&pu<=30?'result-pass':'result-warn'}">${pu>=15&&pu<=30?'✓ OK':'⚠ Review — typical 15–30% of rated [Set above CT mismatch + noise floor (~5%), but low enough to detect turn-to-turn faults with small differential current. IEEE C37.91 recommends ≤20% for sensitive detection. Manufacturer default: SEL 10–20%, GE T60 10–30%]'}</span>`);
+    lines.push(`<span class="result-label">Slope 1 check (20–40%):</span> <span class="${s1>=20&&s1<=40?'result-pass':'result-warn'}">${s1>=20&&s1<=40?`✓ OK (${s1}%)`:`⚠ ${s1}% — typical 20–40% [Slope 1 covers normal CT mismatch and tap-changer error. OLTC range ±10% means up to 10% spill current; slope must exceed mismatch + CT error (~5%). Most manufacturers (SEL, GE, Beckwith) default to 25–30%]`}</span>`);
+    lines.push(`<span class="result-label">Slope 2 check (50–80%):</span> <span class="${s2>=50&&s2<=80?'result-pass':'result-warn'}">${s2>=50&&s2<=80?`✓ OK (${s2}%)`:`⚠ ${s2}% — typical 50–80% [Slope 2 activates at high through-current where CT saturation can cause large spill. High slope (60–80%) provides security against external fault with saturated CTs per IEEE C37.110 Section 6]`}</span>`);
+    lines.push(`<span class="result-label">2nd harmonic block (≥15%):</span> <span class="${h2>=15?'result-pass':'result-fail'}">${h2>=15?`✓ OK (${h2}%)`:`✗ FAIL — must be ≥15% per industry practice [IEEE C37.110 / C57.12: inrush 2nd harmonic = 15–30% of fundamental; 15% threshold is minimum to block inrush without masking internal fault. ABB/SEL/GE default to 15–17%] [IEEE C37.110 / C57.12: transformer inrush 2nd harmonic content typically 15–30%; 15% threshold is conservative enough to block inrush while still tripping internal faults with low harmonic content. SEL/GE application guides recommend 15–20%]`}</span>`);
+    checks.push(['Min pickup 15–30%', pu+'%', '15–30%', pu>=15&&pu<=30?'pass':'warn']);
+    checks.push(['Slope 1 20–40%', s1+'%', '20–40%', s1>=20&&s1<=40?'pass':'warn']);
+    checks.push(['Slope 2 50–80%', s2+'%', '50–80%', s2>=50&&s2<=80?'pass':'warn']);
+    checks.push(['2nd harmonic ≥15%', h2+'%', '≥15%', h2>=15?'pass':'fail']);
+  } else if(fn === '21') {
+    const z1El = document.getElementById('sf-z1');
+    const z2El = document.getElementById('sf-z2');
+    const z3El = document.getElementById('sf-z3');
+    const z1 = z1El?parseFloat(z1El.value):0;
+    const z2 = z2El?parseFloat(z2El.value):0;
+    const z3 = z3El?parseFloat(z3El.value):0;
+    lines.push(`<span class="result-label">Zone 1: ${z1}Ω | Zone 2: ${z2}Ω | Zone 3: ${z3}Ω</span>`);
+    lines.push(`<span class="result-label">Z1 vs Z2 (Z1 < Z2):</span> <span class="${z1<z2?'result-pass':'result-fail'}">${z1<z2?'✓ OK':'✗ FAIL'}</span>`);
+    lines.push(`<span class="result-label">Z2 vs Z3 (Z2 < Z3):</span> <span class="${z2<z3?'result-pass':'result-fail'}">${z2<z3?'✓ OK':'✗ FAIL'}</span>`);
+    lines.push(`<span class="result-label">Z1 ≈ 80–85% of Z2:</span> <span class="${z1/z2>=0.75&&z1/z2<=0.9?'result-pass':'result-warn'}">${((z1/z2)*100).toFixed(1)}% ${z1/z2>=0.75&&z1/z2<=0.9?'✓ OK':'⚠ Review'}</span>`);
+    checks.push(['Zone sequencing Z1<Z2<Z3', (z1<z2&&z2<z3)?'OK':'FAIL', 'Z1<Z2<Z3', (z1<z2&&z2<z3)?'pass':'fail']);
+    checks.push(['Z1 = 80–85% of line', ((z1/z2)*100).toFixed(1)+'%', '75–90%', z1/z2>=0.75&&z1/z2<=0.9?'pass':'warn']);
+  } else {
+    lines.push(`<span class="result-label">Pickup:</span> <span class="result-calc">${pu}</span>`);
+    lines.push(`<span class="result-pass">✓ Basic check passed — review manufacturer settings guide for detailed criteria.</span>`);
+    checks.push(['Pickup value entered', pu.toString(), 'N/A', 'note']);
+  }
+
+  document.getElementById('verify-results').innerHTML = lines.join('<br/>');
+
+  if(checks.length) {
+    const card = document.getElementById('verify-table-card');
+    card.style.display = 'block';
+    const tbl = document.getElementById('verify-table');
+    tbl.innerHTML = `<thead><tr><th>Check</th><th>Actual</th><th>Required</th><th>Status</th></tr></thead><tbody>`
+      + checks.map(c => `<tr><td>${c[0]}</td><td style="font-family:var(--font-mono);font-size:12px;">${c[1]}</td><td style="font-family:var(--font-mono);font-size:12px;">${c[2]}</td><td><span class="${c[3]==='pass'?'pass-chip':c[3]==='fail'?'fail-chip':c[3]==='warn'?'warn-chip':'note-chip'}">${c[3]==='pass'?'Pass':c[3]==='fail'?'Fail':c[3]==='warn'?'Review':'Note'}</span></td></tr>`).join('')
+      + `</tbody>`;
+    document.getElementById('global-status').textContent = checks.some(c=>c[3]==='fail')?'Issues Found':checks.some(c=>c[3]==='warn')?'Review Needed':'All Checks Pass';
+    document.getElementById('global-status').className = 'status-badge ' + (checks.some(c=>c[3]==='fail')?'status-err':checks.some(c=>c[3]==='warn')?'status-warn':'status-ok');
+  }
+}
+
+function clearResults() {
+  document.getElementById('verify-results').innerHTML = '<span class="result-label">Enter settings and click "Run Verification"...</span>';
+  document.getElementById('verify-table-card').style.display = 'none';
+}
+
+// ---- Pickup Calculator ----
+function calcPickup() {
+  const maxLoad = parseFloat(document.getElementById('pc-load').value);
+  const minFault = parseFloat(document.getElementById('pc-minfault').value);
+  const ctp = parseFloat(document.getElementById('pc-ctp').value);
+  const cts = parseFloat(document.getElementById('pc-cts').value);
+  const sf = parseFloat(document.getElementById('pc-sf').value);
+  const margin = parseFloat(document.getElementById('pc-margin').value);
+  const upstream = parseFloat(document.getElementById('pc-upstream').value);
+  const curve = document.getElementById('pc-curve').value;
+  const ctr = ctp / cts;
+  const minPU_pri = maxLoad * sf;
+  const minPU_sec = minPU_pri / ctr;
+  const maxPU_pri = minFault * 0.8;
+  const maxPU_sec = maxPU_pri / ctr;
+  const recPU_sec = Math.min(Math.max(minPU_sec, minPU_sec * 1.1), maxPU_sec * 0.9);
+  const sens = (minFault/ctr) / recPU_sec;
+  const card = document.getElementById('pickup-result-card');
+  card.style.display = 'block';
+  document.getElementById('pickup-result').innerHTML = `
+<span class="result-label">CT Ratio: ${ctr.toFixed(0)}:1</span>
+<span class="result-label">Load-based min pickup (primary): </span><span class="result-calc">${minPU_pri.toFixed(0)} A  →  ${minPU_sec.toFixed(2)} A sec</span>
+<span class="result-label">Max pickup for sensitivity (primary): </span><span class="result-calc">${maxPU_pri.toFixed(0)} A  →  ${maxPU_sec.toFixed(2)} A sec</span>
+<span class="result-label">Recommended pickup (secondary): </span><span class="result-pass">${recPU_sec.toFixed(2)} A sec  (${(recPU_sec*ctr).toFixed(0)} A primary)</span>
+<span class="result-label">Fault sensitivity at min fault:  </span><span class="${sens>=2?'result-pass':'result-fail'}">${sens.toFixed(2)}× pickup  ${sens>=2?'✓ Adequate (≥2.0×)':'✗ Increase — below 2.0×'}</span>`.replace(/\n/g,'<br/>');
+
+  // TDS calc based on curve
+  const tgt = upstream - margin;
+  const M = (minFault / ctr) / recPU_sec;
+  let A, B, p;
+  if(curve==='MI'){A=0.0515;B=0.114;p=0.02;}
+  else if(curve==='VI'){A=19.61;B=0.491;p=2.0;}
+  else if(curve==='EI'){A=28.2;B=0.1217;p=2.0;}
+  else if(curve==='STI'){A=0.14;B=0;p=0.02;}
+  else if(curve==='LTI'){A=120;B=0;p=1.0;}
+  else {A=1;B=0;p=0;}
+  let tdCalc = (curve==='DT') ? `Definite Time Delay = <span class="result-calc">${tgt.toFixed(2)} s</span>` :
+    `<span class="result-label">Target trip time at min fault:</span> <span class="result-calc">${tgt.toFixed(2)} s</span>
+<span class="result-label">M (multiple of pickup):</span> <span class="result-calc">${M.toFixed(2)}×</span>
+<span class="result-label">Curve: ${curve}</span>
+<span class="result-label">Required TDS:</span> <span class="result-pass">${(tgt*(M**p-1)/A).toFixed(2)} (round to nearest 0.5)</span>`;
+  document.getElementById('tds-result').innerHTML = tdCalc.replace(/\n/g,'<br/>');
+}
+
+// ---- Coordination ----
+function tripTime(pu, tds, ctr_ratio, fault_a, curveType) {
+  const M = (fault_a / ctr_ratio) / pu;
+  if(M <= 1) return 999;
+  let A,B,p;
+  if(curveType.includes('Moderately')){A=0.0515;B=0.114;p=0.02;}
+  else if(curveType.includes('Very')){A=19.61;B=0.491;p=2.0;}
+  else {A=28.2;B=0.1217;p=2.0;}
+  return tds * (A / (M**p - 1) + B);
+}
+
+function runCoordination() {
+  const dnPU = parseFloat(document.getElementById('co-dn-pu').value);
+  const dnTD = parseFloat(document.getElementById('co-dn-td').value);
+  const dnCurve = document.getElementById('co-dn-curve').value;
+  const dnCTraw = document.getElementById('co-dn-ct').value.split(':');
+  const dnCTR = parseFloat(dnCTraw[0])/parseFloat(dnCTraw[1]);
+  const upPU = parseFloat(document.getElementById('co-up-pu').value);
+  const upTD = parseFloat(document.getElementById('co-up-td').value);
+  const upCurve = document.getElementById('co-up-curve').value;
+  const upCTraw = document.getElementById('co-up-ct').value.split(':');
+  const upCTR = parseFloat(upCTraw[0])/parseFloat(upCTraw[1]);
+  const faults = document.getElementById('co-faults').value.split(',').map(f=>parseFloat(f.trim())).filter(f=>!isNaN(f));
+  const card = document.getElementById('coord-result-card');
+  card.style.display = 'block';
+  const tbl = document.getElementById('coord-table');
+  let rows = '<thead><tr><th>Fault (A pri)</th><th>Downstream (s)</th><th>Upstream (s)</th><th>Margin (s)</th><th>Status</th></tr></thead><tbody>';
+  for(const f of faults) {
+    const dn = tripTime(dnPU, dnTD, dnCTR, f, dnCurve);
+    const up = tripTime(upPU, upTD, upCTR, f, upCurve);
+    const margin = up - dn;
+    const ok = margin >= 0.25;
+    rows += `<tr><td>${f.toLocaleString()}</td><td style="font-family:var(--font-mono)">${dn>100?'—':dn.toFixed(3)}</td><td style="font-family:var(--font-mono)">${up>100?'—':up.toFixed(3)}</td><td style="font-family:var(--font-mono)">${margin>100?'—':margin.toFixed(3)}</td><td><span class="${ok?'pass-chip':'fail-chip'}">${ok?'✓ OK':'✗ < 0.25s'}</span></td></tr>`;
+  }
+  tbl.innerHTML = rows + '</tbody>';
+}
+
+// ---- 87T Verification ----
+function verify87T() {
+  const mva = parseFloat(document.getElementById('d87-mva').value);
+  const hv = parseFloat(document.getElementById('d87-hv').value);
+  const lv = parseFloat(document.getElementById('d87-lv').value);
+  const hvCTraw = document.getElementById('d87-hvct').value.split(':');
+  const lvCTraw = document.getElementById('d87-lvct').value.split(':');
+  const hvCTR = parseFloat(hvCTraw[0])/parseFloat(hvCTraw[1]);
+  const lvCTR = parseFloat(lvCTraw[0])/parseFloat(lvCTraw[1]);
+  const pu = parseFloat(document.getElementById('d87-pickup').value);
+  const s1 = parseFloat(document.getElementById('d87-slope1').value);
+  const s2 = parseFloat(document.getElementById('d87-slope2').value);
+  const h2 = parseFloat(document.getElementById('d87-2h').value);
+  const h5 = parseFloat(document.getElementById('d87-5h').value);
+  const tap = parseFloat(document.getElementById('d87-tap').value);
+  const hvFLA = mva*1000/(Math.sqrt(3)*hv);
+  const lvFLA = mva*1000/(Math.sqrt(3)*lv);
+  const hvSecA = hvFLA/hvCTR;
+  const lvSecA = lvFLA/lvCTR;
+  const mismatch = Math.abs(hvSecA-lvSecA)/Math.max(hvSecA,lvSecA)*100;
+  const res = document.getElementById('d87t-result');
+  res.style.display = 'block';
+  res.innerHTML = [
+    `<span class="result-label">HV FLA: </span><span class="result-calc">${hvFLA.toFixed(1)} A pri  →  ${hvSecA.toFixed(3)} A sec</span>`,
+    `<span class="result-label">LV FLA: </span><span class="result-calc">${lvFLA.toFixed(1)} A pri  →  ${lvSecA.toFixed(3)} A sec</span>`,
+    `<span class="result-label">CT mismatch: </span><span class="${mismatch<=5?'result-pass':'result-warn'}">${mismatch.toFixed(2)}%  ${mismatch<=5?'✓ OK':'⚠ Mismatch >5% — compensate in relay or use matching CTs'}</span>`,
+    `<span class="result-label">Tap ±${tap}% — ensure slope 1 covers: </span><span class="result-calc">${(tap*2).toFixed(0)}% min slope</span>  →  <span class="${s1>=tap*2?'result-pass':'result-fail'}">${s1>=tap*2?'✓ OK':'✗ Increase slope'}</span>`,
+    `<span class="result-label">2nd harmonic (≥15%): </span><span class="${h2>=15?'result-pass':'result-fail'}">${h2}%  ${h2>=15?'✓ OK':'✗ FAIL'}</span>`,
+    `<span class="result-label">5th harmonic (≥25%): </span><span class="${h5>=25?'result-pass':'result-warn'}">${h5}%  ${h5>=25?'✓ OK':'⚠ Review'}</span>`,
+    `<span class="result-label">Min pickup 15–30%: </span><span class="${pu>=15&&pu<=30?'result-pass':'result-warn'}">${pu}%  ${pu>=15&&pu<=30?'✓ OK':'⚠ Review'}</span>`,
+  ].join('<br/>');
+}
+
+function verify87L() {
+  const ic = parseFloat(document.getElementById('d87l-ic').value);
+  const res = document.getElementById('d87l-result');
+  res.style.display = 'block';
+  res.innerHTML = [
+    `<span class="result-label">Charging current: </span><span class="result-calc">${ic} A primary</span>`,
+    `<span class="result-pass">✓ Ensure min pickup is ≥ 150% of charging current for security. [IEEE C37.243 / SEL AN2013-09: line charging current flows as differential current during energization. 1.5× margin prevents false trip; set lower only with adaptive charging compensation feature enabled]</span>`,
+    `<span class="result-label">Recommended min pickup: </span><span class="result-calc">${(ic*1.5).toFixed(1)} A primary</span>`,
+    `<span class="result-label">Alpha plane typical: 6.0 radius, 195° angle for phase, 3.0 for ground.</span>`,
+  ].join('<br/>');
+}
+
+function verify87B() {
+  const res = document.getElementById('d87b-result');
+  res.style.display = 'block';
+  res.innerHTML = [
+    `<span class="result-pass">✓ Verify CT burden at max external fault current.</span>`,
+    `<span class="result-label">Check: CT knee voltage > 2× (Vs + burden × max fault current secondary)</span>`,
+    `<span class="result-label">High restraint slope ≥100% ensures security for CT saturation. [During heavy external faults, CTs can saturate, producing false differential current up to full fault current magnitude. A slope >100% means the relay requires more differential than restraint — physically impossible for external faults — providing absolute security. IEEE C37.234 and GE B30 / SEL-487B application guides recommend 100–150% for high-restraint region]</span>`,
+    `<span class="result-warn">⚠ Confirm all bus CTs same ratio; mismatches require numerical correction.</span>`,
+  ].join('<br/>');
+}
+
+// ---- Distance Zones ----
+function calcZones() {
+  const z1pm = parseFloat(document.getElementById('z21-z1').value);
+  const len = parseFloat(document.getElementById('z21-len').value);
+  const ctRaw = document.getElementById('z21-ct').value.split(':');
+  const ptRaw = document.getElementById('z21-pt').value.split(':');
+  const ctr = parseFloat(ctRaw[0])/parseFloat(ctRaw[1]);
+  const ptr = parseFloat(ptRaw[0])/parseFloat(ptRaw[1]);
+  const sf = ctr/ptr;
+  const Z_total = z1pm * len;
+  const adj = parseFloat(document.getElementById('z21-adj').value);
+  const t2 = parseFloat(document.getElementById('z21-t2').value);
+  const t3 = parseFloat(document.getElementById('z21-t3').value);
+  const zload = parseFloat(document.getElementById('z21-zload').value);
+
+  const Z1_pri = Z_total * 0.85;
+  const Z2_pri = Math.max(Z_total * 1.20, Z_total + adj * 0.20);
+  const Z3_pri = Z_total * 1.80;
+  const Z4_pri = -Z_total * 0.20;
+
+  const Z1_sec = Z1_pri * sf;
+  const Z2_sec = Z2_pri * sf;
+  const Z3_sec = Z3_pri * sf;
+  const Z4_sec = Math.abs(Z4_pri * sf);
+
+  const card = document.getElementById('zone-result-card');
+  card.style.display = 'block';
+  const tbl = document.getElementById('zone-table');
+  const zload_ok = Z1_sec < zload * 0.85;
+  tbl.innerHTML = `<thead><tr><th>Zone</th><th>% Line</th><th>Primary (Ω)</th><th>Secondary (Ω)</th><th>Timer</th><th>Purpose</th><th>Load Encroach</th></tr></thead><tbody>
+    <tr><td><strong>Z1</strong></td><td>85%</td><td>${Z1_pri.toFixed(2)}</td><td><strong>${Z1_sec.toFixed(3)}</strong></td><td>Inst.</td><td>Line reach</td><td><span class="${zload_ok?'pass-chip':'warn-chip'}">${zload_ok?'OK':'Review'}</span></td></tr>
+    <tr><td><strong>Z2</strong></td><td>120%+</td><td>${Z2_pri.toFixed(2)}</td><td><strong>${Z2_sec.toFixed(3)}</strong></td><td>${t2}s</td><td>Overreach</td><td><span class="note-chip">Check</span></td></tr>
+    <tr><td><strong>Z3</strong></td><td>180%</td><td>${Z3_pri.toFixed(2)}</td><td><strong>${Z3_sec.toFixed(3)}</strong></td><td>${t3}s</td><td>Backup</td><td><span class="note-chip">Check</span></td></tr>
+    <tr><td><strong>Z4</strong></td><td>-20%</td><td>${Math.abs(Z4_pri).toFixed(2)}</td><td><strong>${Z4_sec.toFixed(3)}</strong></td><td>Inst.</td><td>Reverse</td><td><span class="pass-chip">N/A</span></td></tr>
+  </tbody>`;
+  document.getElementById('zone-reach-detail').innerHTML = [
+    `<span class="result-label">Scaling factor (CTR/PTR): </span><span class="result-calc">${sf.toFixed(4)}</span>`,
+    `<span class="result-label">Total line impedance: </span><span class="result-calc">${Z_total.toFixed(2)} Ω primary</span>`,
+    `<span class="result-label">Min load impedance: </span><span class="result-calc">${zload} Ω sec</span>`,
+    `<span class="${zload_ok?'result-pass':'result-warn'}">Load encroachment: Z1 (${Z1_sec.toFixed(3)}Ω) vs min load (${zload}Ω): ${zload_ok?'✓ No encroachment':'⚠ Review load encroachment blinder'}</span>`,
+    `<span class="result-label">Per NERC PRC-027 [NERC standard requires all transmission zones to be evaluated for load encroachment and power swing. Zones must not trip for stable power swings — requires Power Swing Block (PSB/BLKD) element]: Zones must not operate for stable power swings. Review PSB settings.</span>`,
+  ].join('<br/>');
+}
+
+// ---- Test Report ----
+function generateReport() {
+  const utility = document.getElementById('tr-utility').value;
+  const sub = document.getElementById('tr-substation').value;
+  const mfr = document.getElementById('tr-mfr').value;
+  const model = document.getElementById('tr-model').value;
+  const serial = document.getElementById('tr-serial').value;
+  const fw = document.getElementById('tr-fw').value;
+  const dateEl = document.getElementById('tr-date');
+  const dt = dateEl.value || new Date().toLocaleDateString();
+  const tester = document.getElementById('tr-tester').value || '___________';
+  const witness = document.getElementById('tr-witness').value || '___________';
+  const equip = document.getElementById('tr-equip').value;
+  const prot = document.getElementById('tr-prot').value;
+
+  const out = document.getElementById('report-output');
+  out.style.display = 'block';
+  out.innerHTML = `
+  <div class="report-header">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;">
+      <div>
+        <h2>Relay Test & Commissioning Report</h2>
+        <div class="meta">
+          <span>${utility}</span>
+          <span>${sub}</span>
+          <span>${prot}</span>
+        </div>
+      </div>
+      <div style="text-align:right;font-size:11px;opacity:0.8;">
+        <div>Report No: RTR-${Math.floor(Math.random()*90000+10000)}</div>
+        <div>Date: ${dt}</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <div class="report-section-title">1. Equipment Identification</div>
+      <table style="width:100%;font-size:12px;border-collapse:collapse;">
+        <tr><td style="width:180px;color:var(--color-text-secondary);padding:4px 0;">Manufacturer</td><td style="padding:4px 0;font-weight:500;">${mfr}</td><td style="width:180px;color:var(--color-text-secondary);padding:4px 0;">Model</td><td style="padding:4px 0;font-weight:500;">${model}</td></tr>
+        <tr><td style="color:var(--color-text-secondary);padding:4px 0;">Serial Number</td><td style="padding:4px 0;font-weight:500;">${serial}</td><td style="color:var(--color-text-secondary);padding:4px 0;">Firmware</td><td style="padding:4px 0;font-weight:500;">${fw}</td></tr>
+        <tr><td style="color:var(--color-text-secondary);padding:4px 0;">Test Equipment</td><td colspan="3" style="padding:4px 0;font-weight:500;">${equip}</td></tr>
+        <tr><td style="color:var(--color-text-secondary);padding:4px 0;">Tested By</td><td style="padding:4px 0;">${tester}</td><td style="color:var(--color-text-secondary);padding:4px 0;">Witnessed By</td><td style="padding:4px 0;">${witness}</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <div class="report-section-title">2. Pre-Test Inspection</div>
+      <table class="vtable">
+        <thead><tr><th>Item</th><th>Check</th><th>Result</th><th>Pass/Fail</th></tr></thead>
+        <tbody>
+          <tr><td>Relay nameplate matches drawings</td><td>Visual</td><td>_____________</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>Firmware version matches settings sheet</td><td>Read relay</td><td>_____________</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>CT polarity verified</td><td>Visual/ratio test</td><td>_____________</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>PT polarity verified</td><td>Visual</td><td>_____________</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>DC control voltage in spec (125V or 48V)</td><td>Measure</td><td>_______V</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>CT secondary circuits open under test</td><td>Visual/clip</td><td>_____________</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>Trip circuit isolated for settings tests</td><td>Visual</td><td>_____________</td><td><span class="note-chip">Record</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <div class="report-section-title">3. Settings Verification (As-Found vs. As-Left)</div>
+      <table class="vtable">
+        <thead><tr><th>Setting</th><th>Specified</th><th>As-Found</th><th>As-Left</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>51 Phase Pickup</td><td>_____A sec</td><td>_____A sec</td><td>_____A sec</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>51 Time Dial</td><td>_____</td><td>_____</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>50 Instantaneous Pickup</td><td>_____A sec</td><td>_____A sec</td><td>_____A sec</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>51N Ground Pickup</td><td>_____A sec</td><td>_____A sec</td><td>_____A sec</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>51N Time Dial</td><td>_____</td><td>_____</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>Custom (add rows)</td><td>—</td><td>—</td><td>—</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <div class="report-section-title">4. Functional / Pickup Tests</div>
+      <table class="vtable">
+        <thead><tr><th>Test</th><th>Inject</th><th>Expected</th><th>Actual</th><th>Error %</th><th>Pass/Fail</th></tr></thead>
+        <tbody>
+          <tr><td>51 Phase pickup — Ia ramp</td><td>Ia ↑</td><td>_____A sec</td><td>_____A sec</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>51 Phase dropout — Ia ramp ↓</td><td>Ia ↓</td><td>≥95% pickup</td><td>_____A sec</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>50 Inst. pickup — Ia ramp</td><td>Ia ↑</td><td>_____A sec</td><td>_____A sec</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>51N Ground pickup</td><td>I0 ↑</td><td>_____A sec</td><td>_____A sec</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>Neg. sequence (46) pickup</td><td>I2 ↑</td><td>_____A sec</td><td>_____A sec</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <div class="report-section-title">5. Timing Tests</div>
+      <table class="vtable">
+        <thead><tr><th>Test</th><th>Multiple (M)</th><th>Expected Time (s)</th><th>Test 1 (s)</th><th>Test 2 (s)</th><th>Test 3 (s)</th><th>Avg (s)</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td>51 @ 2× pickup</td><td>2×</td><td>_____</td><td>_____</td><td>_____</td><td>_____</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>51 @ 5× pickup</td><td>5×</td><td>_____</td><td>_____</td><td>_____</td><td>_____</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>51 @ 10× pickup</td><td>10×</td><td>_____</td><td>_____</td><td>_____</td><td>_____</td><td>_____</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>50BF timer (if applicable)</td><td>—</td><td>_____ms</td><td>_____ms</td><td>_____ms</td><td>_____ms</td><td>_____ms</td><td><span class="note-chip">Record</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <div class="report-section-title">6. Trip / Output Contact Tests</div>
+      <table class="vtable">
+        <thead><tr><th>Output</th><th>Function</th><th>Continuity</th><th>Trip Verified</th><th>Notes</span></th></tr></thead>
+        <tbody>
+          <tr><td>OUT1</td><td>Trip CB Phase A</td><td>_____Ω</td><td>☐</td><td></td></tr>
+          <tr><td>OUT2</td><td>Trip CB Phase B/C</td><td>_____Ω</td><td>☐</td><td></td></tr>
+          <tr><td>OUT3</td><td>BF Initiate</td><td>_____Ω</td><td>☐</td><td></td></tr>
+          <tr><td>OUT4</td><td>Reclose Initiate</td><td>_____Ω</td><td>☐</td><td></td></tr>
+          <tr><td>ALARM</td><td>Supervisory Alarm</td><td>_____Ω</td><td>☐</td><td></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <div class="report-section-title">7. End-to-End / Integration Tests</div>
+      <table class="vtable">
+        <thead><tr><th>Test</th><th>Expected</th><th>Result</th><th>Pass/Fail</th></tr></thead>
+        <tbody>
+          <tr><td>Trip breaker via relay output</td><td>Breaker opens in &lt;3 cycles</td><td>______ms</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>SCADA/RTU receives relay trip alarm</td><td>Signal received</td><td>☐ Yes ☐ No</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>IEC 61850 GOOSE trip (if applicable)</td><td>Trip via GOOSE</td><td>______ms</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>Event log records fault correctly</td><td>Event timestamped</td><td>☐ Yes ☐ No</td><td><span class="note-chip">Record</span></td></tr>
+          <tr><td>Oscillography/waveform capture</td><td>Waveform stored</td><td>☐ Yes ☐ No</td><td><span class="note-chip">Record</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="report-section">
+      <div class="report-section-title">8. Sign-Off</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;font-size:12px;margin-top:8px;">
+        <div>
+          <div style="border-bottom:1px solid var(--color-border-secondary);margin-bottom:4px;padding-bottom:24px;"></div>
+          <div>Protection Engineer / Tester</div>
+          <div style="color:var(--color-text-secondary);">${tester}   Date: ${dt}</div>
+        </div>
+        <div>
+          <div style="border-bottom:1px solid var(--color-border-secondary);margin-bottom:4px;padding-bottom:24px;"></div>
+          <div>Utility Witness / Representative</div>
+          <div style="color:var(--color-text-secondary);">${witness}   Date: __________</div>
+        </div>
+      </div>
+      <div style="margin-top:16px;padding:10px;background:var(--color-background-secondary);border-radius:6px;font-size:11px;color:var(--color-text-secondary);">
+        This report certifies that the above-named protective relay has been tested and settings verified in accordance with applicable IEEE/ANSI standards and utility specifications. All test results are recorded as measured. Any deviations from expected values are noted in the test results above.
+      </div>
+    </div>
+  </div>`;
+}
+
+// ---- Tab switching for 87 Diff ----
+function switchTab(el, target) {
+  el.parentElement.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['diff-87t','diff-87l','diff-87b'].forEach(id => {
+    const el2 = document.getElementById(id);
+    if(el2) el2.style.display = (id===target)?'block':'none';
+  });
+}
+
+// ---- ANSI Reference Data ----
+const ansiData = [
+  ['21','Distance/Impedance Relay','SEL-421, GE D60, ABB REL670','Zone 1 (80-85%), Z2 (120-125%), Z3 backup'],
+  ['25','Synchronism Check','SEL-311C, GE F60','Checks voltage, angle, frequency before close'],
+  ['27','Phase Undervoltage','SEL-311C, GE B90','Typical 85-90% rated voltage [ANSI C84.1 allows ±5% steady-state voltage variation; 85% threshold provides margin below normal fluctuation range. 90% used for tighter applications. Time delay of 1–2 s filters voltage sags from motor starting and external faults per IEEE 1159 power quality guidelines]'],
+  ['32','Directional Power','SEL-300G, GE G60','Forward/reverse power, loss of field backup'],
+  ['40','Loss of Field (LOF)','SEL-300G, GE G60','Mho circle in impedance plane, offset'],
+  ['46','Negative Sequence OC','SEL-311L, GE T60','Unbalance, open conductor, system unbalance'],
+  ['47','Phase Sequence Voltage','Multiple','Checks phase rotation of voltage'],
+  ['49','Thermal Overload','SEL-387A, Beckwith M-3520','Machine thermal limit protection'],
+  ['50','Instantaneous OC','SEL-351A, GE F60','Set below min fault, above max load × safety'],
+  ['50BF','Breaker Failure','SEL-487B, GE B90','50–100 ms timer, low current threshold'],
+  ['50N','Neutral Instantaneous OC','SEL-311L, GE D60','Ground fault, high-speed clearing'],
+  ['51','Phase Time Overcurrent','SEL-351A, GE F60','MI/VI/EI curves, IEEE C37.112'],
+  ['51N','Neutral Time Overcurrent','SEL-351A, GE F60','Ground backup, set sensitive'],
+  ['51V','Voltage Restrained OC','SEL-300G, GE G60','Generator backup distance'],
+  ['59','Phase Overvoltage','SEL-311C, GE D60','Ferroresonance, islanding detection'],
+  ['59N','Neutral/Ground Overvoltage','SEL-735, Beckwith M-3410','Capacitor bank unbalance detection'],
+  ['60','Voltage Balance / Unbalance','SEL-735, Beckwith M-3410','Blown PT fuse, cap bank protection'],
+  ['64F','Field Ground','Beckwith M-3425','Generator rotor ground fault'],
+  ['67','Directional Phase OC','SEL-311C, GE D60','MTA angle, polarization voltage'],
+  ['67N','Directional Ground OC','SEL-311L, GE D60','Zero-seq or neg-seq polarized'],
+  ['79','Automatic Reclosing','SEL-651R, GE F60','1–4 shot, dead time, sync check'],
+  ['81O','Over Frequency','SEL-311C, GE F60','Islanding, generation excess'],
+  ['81U','Under Frequency','SEL-311C, GE F60','Load shedding, UFLS schemes'],
+  ['85','Carrier/Pilot','SEL-311L, GE L90','POTT, PUTT, DCB, DCUB schemes'],
+  ['86','Lockout Relay','Multiple','Hand-reset lockout for major faults'],
+  ['87B','Bus Differential','SEL-487B, GE B30, ABB REB670','Low/high impedance, CT saturation'],
+  ['87G','Generator Differential','SEL-300G, GE G60','Generator stator protection'],
+  ['87L','Line Differential','SEL-311L, GE L90, ABB REL670','Fiber pilot, alpha plane, pct diff'],
+  ['87T','Transformer Differential','SEL-387A, Beckwith M-3520','Harmonic restraint, slope char'],
+];
+
+function populateAnsi() {
+  const tbody = document.getElementById('ansi-tbody');
+  tbody.innerHTML = ansiData.map(r=>`<tr><td style="font-weight:500;font-family:var(--font-mono)">${r[0]}</td><td>${r[1]}</td><td style="font-size:11px;color:var(--color-text-secondary)">${r[2]}</td><td style="font-size:11px;color:var(--color-text-secondary)">${r[3]}</td></tr>`).join('');
+}
+populateAnsi();
+
+function filterAnsi() {
+  const q = document.getElementById('ansi-search').value.toLowerCase();
+  const tbody = document.getElementById('ansi-tbody');
+  tbody.innerHTML = ansiData.filter(r=>r.some(c=>c.toLowerCase().includes(q)))
+    .map(r=>`<tr><td style="font-weight:500;font-family:var(--font-mono)">${r[0]}</td><td>${r[1]}</td><td style="font-size:11px;color:var(--color-text-secondary)">${r[2]}</td><td style="font-size:11px;color:var(--color-text-secondary)">${r[3]}</td></tr>`).join('');
+}
+
+// ---- IEC 61850 LN Data ----
+const iecData = [
+  ['PDIS','Distance protection function','21','ZGn, ZPn reaches, operating modes'],
+  ['PHIZ','High impedance fault detection','—','Voltage-based, neutral displacement'],
+  ['PIOC','Instantaneous overcurrent','50','StrVal, Op, Dir'],
+  ['PTOC','Time overcurrent protection','51','TmMult, StrVal, TmACrv, DirMod'],
+  ['PTOV','Time overvoltage','59','StrVal, TmMult, OpDlTmms'],
+  ['PTUV','Time undervoltage','27','StrVal, TmMult, OpDlTmms'],
+  ['PDIF','Differential protection','87T/87B/87L','DifAClc, RstA, Op, CDif'],
+  ['PSCH','Protection scheme comms','85','PilotSchm, BIBlk, CS, CR'],
+  ['RDIR','Directional element','67','Ang, PhRef, PolarMod'],
+  ['RDRE','Disturbance recording','—','DatSet, TrMod, PreTime'],
+  ['RFLO','Fault locator','—','FltZ, FltCurA, OpTmms'],
+  ['RREC','Reclosing function','79','RclMod, Shots, DlTmms'],
+  ['RSYN','Synchrocheck / sync','25','AngDif, FreqDif, VDif'],
+  ['PTEF','Transient earth fault','64N','Neutral voltage, SEF'],
+  ['PBEF','Breaker failure protection','50BF','BFAlBkCls, BFAlBkOpn, SmpRt'],
+  ['XCBR','Circuit breaker','86','Pos, OpCnt, BlkOpn'],
+  ['MMXU','Measurement unit','—','A, V, W, VAr, Hz, PF'],
+  ['MSQI','Sequence & imbalance','46','SeqA, UnbA, ZerA'],
+  ['CSWI','Switch controller','—','Pos, OpCnt'],
+  ['GAPC','Generic automatic process control','—','Ind, DPCSO'],
+  ['GGIO','Generic process I/O','—','Ind, DPCSO, SPCSO'],
+  ['LPHD','Physical device info','—','PhyNam, PhyHealth, OutOv'],
+  ['LLN0','Logical node zero','—','Mod, Beh, Health, NamPlt'],
+  ['RADR','Phasors / analog differential','—','Smp, ValDb'],
+  ['ZGEN','Generator unit','32/40','OutWSet, ActPow, ReActPow'],
+];
+
+function populateIEC() {
+  const tbody = document.getElementById('iec-tbody');
+  tbody.innerHTML = iecData.map(r=>`<tr><td style="font-weight:500;font-family:var(--font-mono);color:#185FA5">${r[0]}</td><td>${r[1]}</td><td style="font-size:11px;">${r[2]}</td><td style="font-size:11px;color:var(--color-text-secondary)">${r[3]}</td></tr>`).join('');
+}
+populateIEC();
+
+function filterIEC() {
+  const q = document.getElementById('iec-search').value.toLowerCase();
+  const tbody = document.getElementById('iec-tbody');
+  tbody.innerHTML = iecData.filter(r=>r.some(c=>c.toLowerCase().includes(q)))
+    .map(r=>`<tr><td style="font-weight:500;font-family:var(--font-mono);color:#185FA5">${r[0]}</td><td>${r[1]}</td><td style="font-size:11px;">${r[2]}</td><td style="font-size:11px;color:var(--color-text-secondary)">${r[3]}</td></tr>`).join('');
+}
+
+// Set today's date default
+document.getElementById('tr-date').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>

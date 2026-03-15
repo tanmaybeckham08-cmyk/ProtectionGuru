@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ProRelay Verify — Protection Engineering Platform</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --blue: #185FA5; --blue-dark: #0C447C; --blue-light: #E6F1FB;
+  --green: #3B6D11; --green-bg: #EAF3DE; --green-border: #639922;
+  --amber: #854F0B; --amber-bg: #FAEEDA; --amber-border: #BA7517;
+  --red: #A32D2D; --red-bg: #FCEBEB; --red-border: #E24B4A;
+  --purple: #3C3489; --purple-bg: #EEEDFE; --purple-border: #7F77DD;
+  --bg: #F5F5F0; --bg2: #FFFFFF; --border: #E0E0D8;
+  --text: #1A1A1A; --text2: #666; --text3: #999;
+  --font: 'Segoe UI', sans-serif; --mono: 'Consolas', monospace;
+}
+body { font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; }
+
+/* ---- AUTH SCREEN ---- */
+#auth-screen {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(135deg, #0C447C 0%, #185FA5 50%, #2E86D4 100%);
+}
+.auth-card {
+  background: white; border-radius: 16px; padding: 40px 36px; width: 420px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+}
+.auth-logo { font-size: 22px; font-weight: 600; color: var(--blue-dark); margin-bottom: 4px; }
+.auth-sub { font-size: 12px; color: var(--text2); margin-bottom: 28px; }
+.auth-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; display: block; letter-spacing: 0.04em; }
+.auth-input {
+  width: 100%; padding: 9px 12px; border: 1px solid var(--border); border-radius: 8px;
+  font-size: 13px; margin-bottom: 14px; font-family: var(--font);
+}
+.auth-input:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,0.15); }
+.role-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-bottom: 20px; }
+.role-btn {
+  border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 8px;
+  text-align: center; cursor: pointer; transition: all 0.15s; background: white;
+}
+.role-btn:hover { border-color: var(--blue); background: var(--blue-light); }
+.role-btn.sel { border-color: var(--blue); background: var(--blue-light); }
+.role-icon { font-size: 22px; margin-bottom: 4px; }
+.role-name { font-size: 11px; font-weight: 500; color: var(--text); }
+.role-desc { font-size: 10px; color: var(--text2); margin-top: 2px; }
+.btn-full {
+  width: 100%; padding: 11px; background: var(--blue); color: white;
+  border: none; border-radius: 8px; font-size: 14px; font-weight: 500;
+  cursor: pointer; transition: background 0.15s; font-family: var(--font);
+}
+.btn-full:hover { background: var(--blue-dark); }
+.auth-footer { font-size: 11px; color: var(--text3); text-align: center; margin-top: 16px; }
+.auth-sep { display: flex; align-items: center; gap: 10px; margin: 16px 0; color: var(--text3); font-size: 11px; }
+.auth-sep::before, .auth-sep::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+/* ---- APP SHELL ---- */
+#app-shell { display: none; height: 100vh; flex-direction: column; }
+.topnav {
+  height: 52px; background: var(--blue-dark); display: flex; align-items: center;
+  padding: 0 20px; gap: 14px; flex-shrink: 0;
+}
+.topnav-brand { font-size: 15px; font-weight: 600; color: white; }
+.topnav-badge {
+  font-size: 10px; background: rgba(255,255,255,0.15); color: white;
+  padding: 2px 8px; border-radius: 10px; letter-spacing: 0.04em;
+}
+.topnav-spacer { flex: 1; }
+.topnav-tabs { display: flex; gap: 2px; }
+.topnav-tab {
+  padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer;
+  color: rgba(255,255,255,0.7); transition: all 0.12s; border: none; background: transparent;
+  font-family: var(--font);
+}
+.topnav-tab:hover { background: rgba(255,255,255,0.1); color: white; }
+.topnav-tab.active { background: rgba(255,255,255,0.2); color: white; font-weight: 500; }
+.topnav-user {
+  display: flex; align-items: center; gap: 8px; font-size: 12px; color: rgba(255,255,255,0.85);
+}
+.user-avatar {
+  width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,0.2);
+  display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: white;
+}
+.plan-badge {
+  font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500;
+}
+.plan-free { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+.plan-pro { background: var(--blue-light); color: var(--blue); border: 1px solid #B5D4F4; }
+.plan-enterprise { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+.signout-btn {
+  padding: 4px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.2);
+  background: transparent; color: rgba(255,255,255,0.7); font-size: 11px; cursor: pointer;
+  font-family: var(--font);
+}
+.signout-btn:hover { background: rgba(255,255,255,0.1); color: white; }
+.app-body { flex: 1; overflow: hidden; display: flex; }
+
+/* ---- PAGE PANELS ---- */
+.page { display: none; flex: 1; overflow-y: auto; padding: 24px; }
+.page.active { display: block; }
+
+/* ---- CARDS ---- */
+.card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 16px; }
+.card-title { font-size: 13px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+.section-title { font-size: 18px; font-weight: 600; margin-bottom: 4px; }
+.section-sub { font-size: 13px; color: var(--text2); margin-bottom: 20px; }
+
+/* ---- ANALYTICS DASHBOARD ---- */
+.metrics-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 20px; }
+.metric-card {
+  background: white; border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px; display: flex; flex-direction: column;
+}
+.metric-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: 0.06em; }
+.metric-value { font-size: 28px; font-weight: 600; margin: 6px 0 2px; }
+.metric-delta { font-size: 11px; }
+.delta-up { color: var(--green); }
+.delta-dn { color: var(--red); }
+.charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.chart-card { background: white; border: 1px solid var(--border); border-radius: 12px; padding: 18px; }
+.chart-title { font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+/* ---- USER TABLE ---- */
+.vtable { width: 100%; border-collapse: collapse; font-size: 12px; }
+.vtable th { text-align: left; padding: 8px 10px; background: #F8F8F4; font-weight: 500; font-size: 11px; color: var(--text2); border-bottom: 1px solid var(--border); }
+.vtable td { padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.vtable tr:last-child td { border-bottom: none; }
+.vtable tr:hover td { background: #FAFAF6; }
+.chip {
+  display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 10px; font-weight: 500;
+}
+.chip-green { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-border); }
+.chip-blue { background: var(--blue-light); color: var(--blue); border: 1px solid #B5D4F4; }
+.chip-amber { background: var(--amber-bg); color: var(--amber); border: 1px solid var(--amber-border); }
+.chip-purple { background: var(--purple-bg); color: var(--purple); border: 1px solid var(--purple-border); }
+.chip-gray { background: #F5F5F0; color: var(--text2); border: 1px solid var(--border); }
+
+/* ---- PRICING ---- */
+.pricing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+.pricing-card {
+  background: white; border: 1.5px solid var(--border); border-radius: 14px; padding: 24px;
+  display: flex; flex-direction: column; position: relative;
+}
+.pricing-card.popular { border-color: var(--blue); }
+.popular-badge {
+  position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+  background: var(--blue); color: white; font-size: 10px; font-weight: 600;
+  padding: 3px 14px; border-radius: 20px; letter-spacing: 0.06em; text-transform: uppercase;
+  white-space: nowrap;
+}
+.pricing-tier { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text2); }
+.pricing-name { font-size: 20px; font-weight: 700; margin: 4px 0 2px; }
+.pricing-price { font-size: 32px; font-weight: 700; color: var(--blue-dark); }
+.pricing-price span { font-size: 13px; font-weight: 400; color: var(--text2); }
+.pricing-desc { font-size: 12px; color: var(--text2); margin: 10px 0 16px; line-height: 1.5; }
+.pricing-features { list-style: none; flex: 1; margin-bottom: 20px; }
+.pricing-features li { font-size: 12px; padding: 5px 0; display: flex; gap: 8px; align-items: flex-start; }
+.feat-check { color: var(--green); flex-shrink: 0; }
+.feat-x { color: var(--text3); flex-shrink: 0; }
+.pricing-btn {
+  padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 500;
+  cursor: pointer; text-align: center; border: none; font-family: var(--font); transition: all 0.15s;
+}
+.pricing-btn-primary { background: var(--blue); color: white; }
+.pricing-btn-primary:hover { background: var(--blue-dark); }
+.pricing-btn-outline { background: white; color: var(--blue); border: 1.5px solid var(--blue); }
+.pricing-btn-outline:hover { background: var(--blue-light); }
+
+/* ---- CALLOUT ---- */
+.callout {
+  border-radius: 10px; padding: 12px 16px; font-size: 12px; margin-bottom: 16px; border: 1px solid;
+  line-height: 1.6;
+}
+.callout-info { background: var(--blue-light); color: #0C447C; border-color: #378ADD; }
+.callout-warn { background: var(--amber-bg); color: #633806; border-color: #EF9F27; }
+.callout-success { background: var(--green-bg); color: #27500A; border-color: var(--green-border); }
+
+/* ---- TOOL EMBED ---- */
+#tool-frame { width: 100%; height: calc(100vh - 52px); border: none; }
+
+/* ---- LOCKED overlay ---- */
+.locked-overlay {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 60vh; text-align: center; padding: 40px;
+}
+.lock-icon { font-size: 48px; margin-bottom: 16px; }
+.lock-title { font-size: 20px; font-weight: 600; margin-bottom: 8px; }
+.lock-desc { font-size: 13px; color: var(--text2); max-width: 400px; margin-bottom: 24px; line-height: 1.6; }
+.btn-upgrade {
+  padding: 12px 28px; background: var(--blue); color: white; border: none;
+  border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; font-family: var(--font);
+}
+.btn-upgrade:hover { background: var(--blue-dark); }
+
+/* ---- SETTINGS FORM for Profile ---- */
+.field { margin-bottom: 12px; }
+.field label { display: block; font-size: 11px; color: var(--text2); margin-bottom: 4px; }
+.field input, .field select {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: 13px; font-family: var(--font); background: white; color: var(--text);
+}
+.field input:focus, .field select:focus { outline: none; border-color: var(--blue); box-shadow: 0 0 0 2px rgba(24,95,165,0.12); }
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Access control notice */
+.access-notice {
+  background: var(--amber-bg); border: 1px solid var(--amber-border); border-radius: 10px;
+  padding: 12px 16px; font-size: 12px; color: var(--amber); margin-bottom: 16px;
+}
+
+/* Progress bar */
+.progress-bar { background: #EEEEE8; border-radius: 4px; height: 6px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 4px; background: var(--blue); transition: width 0.4s; }
+
+/* Activity feed */
+.activity-item { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.activity-item:last-child { border-bottom: none; }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.activity-text { font-size: 12px; line-height: 1.5; }
+.activity-time { font-size: 11px; color: var(--text3); }
+
+/* Section header */
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+.page-header-actions { display: flex; gap: 8px; }
+.btn-sm { padding: 6px 14px; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: var(--font); border: 1px solid; }
+.btn-primary-sm { background: var(--blue); color: white; border-color: var(--blue); }
+.btn-outline-sm { background: white; color: var(--text); border-color: var(--border); }
+
+/* Tabs */
+.tabs { display: flex; border-bottom: 1px solid var(--border); margin-bottom: 20px; gap: 0; }
+.tab { padding: 8px 18px; font-size: 12px; cursor: pointer; border-bottom: 2px solid transparent; color: var(--text2); transition: all 0.12s; }
+.tab.active { color: var(--blue); border-bottom-color: var(--blue); font-weight: 500; }
+.tab:hover:not(.active) { color: var(--text); }
+</style>
+</head>
+<body>
+
+<!-- ============ AUTH SCREEN ============ -->
+<div id="auth-screen">
+  <div class="auth-card">
+    <div class="auth-logo">⚡ ProRelay Verify</div>
+    <div class="auth-sub">Protection Engineering Platform · ANSI / IEC 61850</div>
+
+    <div class="callout callout-info" style="margin-bottom:20px;font-size:11px;">
+      New: Setting reasoning annotations now embedded — every recommended value shows the IEEE standard or manufacturer source behind it.
+    </div>
+
+    <label class="auth-label">YOUR ROLE</label>
+    <div class="role-grid">
+      <div class="role-btn sel" onclick="selectRole(this,'engineer')">
+        <div class="role-icon">👷</div>
+        <div class="role-name">Engineer</div>
+        <div class="role-desc">Professional use</div>
+      </div>
+      <div class="role-btn" onclick="selectRole(this,'graduate')">
+        <div class="role-icon">🎓</div>
+        <div class="role-name">Graduate</div>
+        <div class="role-desc">Learning & practice</div>
+      </div>
+      <div class="role-btn" onclick="selectRole(this,'admin')">
+        <div class="role-icon">📊</div>
+        <div class="role-name">Admin</div>
+        <div class="role-desc">Platform analytics</div>
+      </div>
+    </div>
+
+    <label class="auth-label">NAME</label>
+    <input class="auth-input" id="auth-name" placeholder="e.g. Tanmay Kalra" />
+
+    <label class="auth-label">ORGANISATION / UNIVERSITY</label>
+    <input class="auth-input" id="auth-org" placeholder="e.g. Power Grid Corp, IIT Bombay" />
+
+    <div class="auth-sep">or continue as guest</div>
+
+    <button class="btn-full" onclick="doLogin()">Enter Platform →</button>
+    <div class="auth-footer">By continuing you agree to the Terms of Use · v2.1 — March 2026</div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="app-shell" style="display:none;flex-direction:column;height:100vh;">
+  <nav class="topnav">
+    <span class="topnav-brand">⚡ ProRelay Verify</span>
+    <span class="topnav-badge">ANSI · IEC 61850</span>
+    <div class="topnav-spacer"></div>
+    <div class="topnav-tabs" id="topnav-tabs"></div>
+    <div class="topnav-user">
+      <span id="user-plan-badge" class="plan-badge plan-free">Free</span>
+      <div class="user-avatar" id="user-avatar">T</div>
+      <span id="user-display-name">User</span>
+      <button class="signout-btn" onclick="signOut()">Sign out</button>
+    </div>
+  </nav>
+
+  <div class="app-body">
+    <!-- ---- TOOL PAGE ---- -->
+    <div class="page active" id="page-tool">
+      <div id="tool-access-area"></div>
+    </div>
+
+    <!-- ---- ADMIN DASHBOARD ---- -->
+    <div class="page" id="page-admin">
+      <div class="page-header">
+        <div>
+          <div class="section-title">Platform Analytics</div>
+          <div class="section-sub">Live usage data across all engineers and graduates · refreshes every 30s</div>
+        </div>
+        <div class="page-header-actions">
+          <button class="btn-sm btn-outline-sm" onclick="exportCSV()">⬇ Export CSV</button>
+          <button class="btn-sm btn-primary-sm" onclick="refreshStats()">↻ Refresh</button>
+        </div>
+      </div>
+
+      <!-- KPI Row -->
+      <div class="metrics-row">
+        <div class="metric-card">
+          <span class="metric-label">Total Users</span>
+          <span class="metric-value" id="stat-total">—</span>
+          <span class="metric-delta delta-up" id="stat-total-d">↑ +3 today</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Engineers</span>
+          <span class="metric-value" id="stat-eng">—</span>
+          <span class="metric-delta delta-up" id="stat-eng-d">↑ +1 today</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Graduates</span>
+          <span class="metric-value" id="stat-grad">—</span>
+          <span class="metric-delta delta-up" id="stat-grad-d">↑ +2 today</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Settings Completed</span>
+          <span class="metric-value" id="stat-completed">—</span>
+          <span class="metric-delta delta-up" id="stat-comp-d">↑ +5 this week</span>
+        </div>
+      </div>
+
+      <!-- Second KPI Row -->
+      <div class="metrics-row">
+        <div class="metric-card">
+          <span class="metric-label">Verifications Run</span>
+          <span class="metric-value" id="stat-verif">—</span>
+          <span class="metric-delta delta-up">Sessions where Verify was clicked</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Reports Generated</span>
+          <span class="metric-value" id="stat-reports">—</span>
+          <span class="metric-delta delta-up">Test report PDFs built</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Avg. Session (min)</span>
+          <span class="metric-value" id="stat-session">—</span>
+          <span class="metric-delta">Across all roles</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-label">Pro Subscribers</span>
+          <span class="metric-value" id="stat-pro">—</span>
+          <span class="metric-delta delta-up">↑ +2 this month</span>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Weekly Active Users by Role (Last 8 Weeks)</div>
+          <canvas id="chart-usage" height="180"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Most-Used Protection Functions</div>
+          <canvas id="chart-functions" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- Usage Completion Funnel + Activity Feed -->
+      <div class="charts-row">
+        <div class="chart-card">
+          <div class="chart-title">Settings Completion Funnel</div>
+          <canvas id="chart-funnel" height="180"></canvas>
+        </div>
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-title">Live Activity Feed</div>
+          <div id="activity-feed"></div>
+        </div>
+      </div>
+
+      <!-- User Table -->
+      <div class="card" style="margin-top:4px;">
+        <div class="card-title">
+          Registered Users
+          <span style="font-weight:400;font-size:11px;color:var(--text3);" id="user-count-label"></span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="vtable">
+            <thead>
+              <tr>
+                <th>#</th><th>Name</th><th>Organisation</th><th>Role</th><th>Plan</th>
+                <th>Sessions</th><th>Completions</th><th>Last Active</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="user-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ---- PRICING / MONETIZATION ---- -->
+    <div class="page" id="page-pricing">
+      <div class="section-title">Plans & Pricing</div>
+      <div class="section-sub">Choose the plan that fits your team or institution · All plans include ANSI/IEC 61850 reference data</div>
+
+      <div class="pricing-grid">
+        <!-- FREE -->
+        <div class="pricing-card">
+          <div class="pricing-tier">Starter</div>
+          <div class="pricing-name">Free</div>
+          <div class="pricing-price">₹0 <span>/ month</span></div>
+          <div class="pricing-desc">Perfect for students and new graduates exploring protection relay settings for the first time.</div>
+          <ul class="pricing-features">
+            <li><span class="feat-check">✓</span> Relay Selection (all models)</li>
+            <li><span class="feat-check">✓</span> Settings Verification (51, 50, 27, 59)</li>
+            <li><span class="feat-check">✓</span> ANSI / IEC 61850 Reference</li>
+            <li><span class="feat-check">✓</span> Pickup Calculator</li>
+            <li><span class="feat-x">✗</span> <span style="color:var(--text3)">Distance 21 Zone Calculator</span></li>
+            <li><span class="feat-x">✗</span> <span style="color:var(--text3)">87T / 87L / 87B Differential</span></li>
+            <li><span class="feat-x">✗</span> <span style="color:var(--text3)">Test Report Builder</span></li>
+            <li><span class="feat-x">✗</span> <span style="color:var(--text3)">Coordination Check</span></li>
+            <li><span class="feat-x">✗</span> <span style="color:var(--text3)">Export / Print</span></li>
+          </ul>
+          <button class="pricing-btn pricing-btn-outline" onclick="showPage('page-tool')">Current Plan</button>
+        </div>
+
+        <!-- PRO -->
+        <div class="pricing-card popular">
+          <div class="popular-badge">MOST POPULAR</div>
+          <div class="pricing-tier">Professional</div>
+          <div class="pricing-name">Pro</div>
+          <div class="pricing-price">₹1,499 <span>/ month</span></div>
+          <div class="pricing-desc">For practising protection engineers at utilities, EPCs, and consultancies. Full tool access with report generation.</div>
+          <ul class="pricing-features">
+            <li><span class="feat-check">✓</span> Everything in Free</li>
+            <li><span class="feat-check">✓</span> Distance 21 Zone Calculator</li>
+            <li><span class="feat-check">✓</span> 87T / 87L / 87B Differential</li>
+            <li><span class="feat-check">✓</span> Coordination Check</li>
+            <li><span class="feat-check">✓</span> Test Report Builder (PDF)</li>
+            <li><span class="feat-check">✓</span> All Protection Functions (18+)</li>
+            <li><span class="feat-check">✓</span> IEEE reasoning annotations</li>
+            <li><span class="feat-check">✓</span> Export CSV / Print</li>
+            <li><span class="feat-x">✗</span> <span style="color:var(--text3)">Team seat management</span></li>
+          </ul>
+          <button class="pricing-btn pricing-btn-primary" onclick="upgradePlan('pro')">Upgrade to Pro →</button>
+        </div>
+
+        <!-- ENTERPRISE -->
+        <div class="pricing-card">
+          <div class="pricing-tier">Enterprise</div>
+          <div class="pricing-name">Team / University</div>
+          <div class="pricing-price">₹8,999 <span>/ month</span></div>
+          <div class="pricing-desc">For protection teams, utilities, and universities needing seat management, analytics, and branded reports.</div>
+          <ul class="pricing-features">
+            <li><span class="feat-check">✓</span> Everything in Pro</li>
+            <li><span class="feat-check">✓</span> Up to 50 seats</li>
+            <li><span class="feat-check">✓</span> Admin analytics dashboard</li>
+            <li><span class="feat-check">✓</span> Track engineer completions</li>
+            <li><span class="feat-check">✓</span> Graduate training tracker</li>
+            <li><span class="feat-check">✓</span> Custom branding on reports</li>
+            <li><span class="feat-check">✓</span> SSO / LDAP integration</li>
+            <li><span class="feat-check">✓</span> Priority support (4h SLA)</li>
+            <li><span class="feat-check">✓</span> API access for SCADA integration</li>
+          </ul>
+          <button class="pricing-btn pricing-btn-outline" onclick="contactSales()">Contact Sales →</button>
+        </div>
+      </div>
+
+      <!-- Additional Monetization Models -->
+      <div class="section-title" style="margin-bottom:4px;">Additional Revenue Streams</div>
+      <div class="section-sub">Beyond subscriptions — ways to grow revenue as the platform scales</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">🎓 University / Training Institute Licensing</div>
+          <p style="font-size:12px;color:var(--text2);line-height:1.7;">
+            Annual site licence for universities and training institutes. Students get practice mode with guided exercises, faculty get performance dashboards. 
+            <strong style="color:var(--text);">₹40,000–₹1,20,000/year</strong> per institution depending on enrolment size. Ideal for IIT, NIT, and state engineering colleges with power systems programmes.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">📋 CPD / Continuing Education Credits</div>
+          <p style="font-size:12px;color:var(--text2);line-height:1.7;">
+            Sell structured learning modules (87T differential, distance protection) tied to <strong style="color:var(--text);">IEEE PES CPD credits</strong>. Engineers pay ₹499–₹999 per module. Certificate issued on completion. Recurring revenue from annual recertification requirements.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">🔌 API / Embed Licensing</div>
+          <p style="font-size:12px;color:var(--text2);line-height:1.7;">
+            Expose the verification engine as a REST API so relay manufacturers (SEL, ABB, GE) or SCADA vendors can embed setting checks in their commissioning workflows. 
+            <strong style="color:var(--text);">Usage-based pricing</strong>: ₹0.50–₹2 per API call. Manufacturers typically run 1,000s of calls per firmware release cycle.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">📄 Pay-Per-Report</div>
+          <p style="font-size:12px;color:var(--text2);line-height:1.7;">
+            Free-tier users can generate one-off commissioning test reports without upgrading to Pro. 
+            <strong style="color:var(--text);">₹199 per report</strong> (credit-based, buy packs of 5 or 10). Low friction for contractors who need a report for one job without a monthly commitment.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">🏭 Utility / EPC Custom Deployment</div>
+          <p style="font-size:12px;color:var(--text2);line-height:1.7;">
+            On-premise or private-cloud deployment for large utilities (PGCIL, NTPC, state DISCOMs) requiring air-gapped environments.
+            <strong style="color:var(--text);">₹2–₹5 lakh one-time setup</strong> + annual maintenance. Includes custom relay model database and utility-specific report templates.
+          </p>
+        </div>
+        <div class="card">
+          <div class="card-title">📱 Manufacturer Partnerships</div>
+          <p style="font-size:12px;color:var(--text2);line-height:1.7;">
+            Co-market with relay manufacturers. SEL, ABB, and GE Vernova can sponsor the platform to appear as recommended tool in their application guides. 
+            <strong style="color:var(--text);">Sponsorship fee: ₹3–₹10 lakh/year</strong> per manufacturer. Non-exclusive; all brands remain in the relay database.
+          </p>
+        </div>
+      </div>
+
+      <div class="callout callout-info" style="margin-top:8px;">
+        <strong>Recommended launch strategy:</strong> Start with <strong>Freemium + Pro subscription</strong> to build user base quickly (engineers recommend tools they use daily). Add University Licensing in Month 3 and Pay-Per-Report credits in Month 6. API licensing targets manufacturers and is a longer sales cycle (6–12 months).
+      </div>
+    </div>
+
+    <!-- ---- PROFILE ---- -->
+    <div class="page" id="page-profile">
+      <div class="section-title">My Profile</div>
+      <div class="section-sub">Manage your account, track your progress, and view your activity</div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-title">Account Details</div>
+          <div class="field"><label>Full Name</label><input id="pf-name" /></div>
+          <div class="field"><label>Organisation / University</label><input id="pf-org" /></div>
+          <div class="field"><label>Role</label>
+            <select id="pf-role">
+              <option value="engineer">Protection Engineer</option>
+              <option value="graduate">Graduate / Student</option>
+              <option value="admin">Platform Admin</option>
+            </select>
+          </div>
+          <div class="field"><label>Current Plan</label>
+            <select id="pf-plan">
+              <option value="free">Free (Starter)</option>
+              <option value="pro">Pro (₹1,499/mo)</option>
+              <option value="enterprise">Enterprise (₹8,999/mo)</option>
+            </select>
+          </div>
+          <button class="btn-sm btn-primary-sm" style="margin-top:8px;" onclick="saveProfile()">Save Changes</button>
+        </div>
+
+        <div>
+          <div class="card">
+            <div class="card-title">My Progress</div>
+            <div style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                <span>Settings Verified</span><span id="pf-verified">0 / 18 functions</span>
+              </div>
+              <div class="progress-bar"><div class="progress-fill" id="pf-bar" style="width:0%"></div></div>
+            </div>
+            <div style="font-size:12px;color:var(--text2);line-height:1.8;" id="pf-stats"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">My Activity</div>
+            <div id="pf-activity"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== STATE =====================
+let currentUser = null;
+let currentRole = 'engineer';
+let analyticsData = {};
+
+// ===================== SEED DATA =====================
+function seedAnalyticsIfEmpty() {
+  if (localStorage.getItem('prv_seeded')) return;
+  const names = [
+    ['Arjun Sharma','Power Grid Corp','engineer','pro'],
+    ['Priya Nair','Tata Power','engineer','pro'],
+    ['Rahul Mehta','NTPC Ltd','engineer','pro'],
+    ['Sneha Iyer','ABB India','engineer','enterprise'],
+    ['Deepak Rao','CESC Kolkata','engineer','free'],
+    ['Ananya Singh','IIT Bombay','graduate','free'],
+    ['Karan Patel','NIT Warangal','graduate','free'],
+    ['Divya Reddy','BITS Pilani','graduate','free'],
+    ['Mohammed Ali','SEL India','engineer','pro'],
+    ['Lakshmi Venkat','GE Vernova','engineer','enterprise'],
+    ['Rohan Das','Sterlite Power','engineer','free'],
+    ['Kavya Krishnan','IIT Madras','graduate','free'],
+    ['Siddharth Joshi','Siemens India','engineer','pro'],
+    ['Neha Gupta','PGCIL','engineer','enterprise'],
+    ['Amit Kumar','VIT Vellore','graduate','free'],
+  ];
+  const fns = ['51','50','87T','21','67','87L','51N','50BF','27','59','46','81O','81U','79','87B'];
+  const users = names.map((n,i) => ({
+    id: 'u'+i, name: n[0], org: n[1], role: n[2], plan: n[3],
+    sessions: Math.floor(Math.random()*40)+2,
+    completions: Math.floor(Math.random()*12),
+    verifications: Math.floor(Math.random()*60)+1,
+    reports: Math.floor(Math.random()*8),
+    lastActive: new Date(Date.now() - Math.random()*7*86400000).toLocaleDateString('en-IN'),
+    active: Math.random()>0.3,
+    fnUsed: fns.filter(()=>Math.random()>0.4)
+  }));
+  const weekly = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'].map(m => ({
+    month: m,
+    engineers: Math.floor(Math.random()*8)+3,
+    graduates: Math.floor(Math.random()*6)+1,
+  }));
+  const fnCounts = {};
+  fns.forEach(f => fnCounts[f] = Math.floor(Math.random()*120)+10);
+  localStorage.setItem('prv_users', JSON.stringify(users));
+  localStorage.setItem('prv_weekly', JSON.stringify(weekly));
+  localStorage.setItem('prv_fncounts', JSON.stringify(fnCounts));
+  localStorage.setItem('prv_seeded','1');
+}
+
+// ===================== AUTH =====================
+function selectRole(el, role) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('sel'));
+  el.classList.add('sel');
+  currentRole = role;
+}
+
+function doLogin() {
+  const name = document.getElementById('auth-name').value.trim() || 'Guest User';
+  const org = document.getElementById('auth-org').value.trim() || 'Independent';
+  seedAnalyticsIfEmpty();
+
+  // Register this session
+  const users = JSON.parse(localStorage.getItem('prv_users')||'[]');
+  let user = users.find(u => u.name.toLowerCase() === name.toLowerCase());
+  if (!user) {
+    user = {
+      id: 'u'+Date.now(), name, org, role: currentRole, plan: 'free',
+      sessions: 1, completions: 0, verifications: 0, reports: 0,
+      lastActive: new Date().toLocaleDateString('en-IN'), active: true, fnUsed: []
+    };
+    users.push(user);
+    localStorage.setItem('prv_users', JSON.stringify(users));
+  } else {
+    user.sessions++;
+    user.lastActive = new Date().toLocaleDateString('en-IN');
+    localStorage.setItem('prv_users', JSON.stringify(users));
+  }
+  currentUser = user;
+  currentRole = user.role;
+
+  document.getElementById('auth-screen').style.display = 'none';
+  const shell = document.getElementById('app-shell');
+  shell.style.display = 'flex';
+  buildShell();
+}
+
+function signOut() {
+  document.getElementById('auth-screen').style.display = 'flex';
+  document.getElementById('app-shell').style.display = 'none';
+}
+
+// ===================== SHELL =====================
+function buildShell() {
+  // Avatar & name
+  document.getElementById('user-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+  document.getElementById('user-display-name').textContent = currentUser.name.split(' ')[0];
+  const pb = document.getElementById('user-plan-badge');
+  pb.className = 'plan-badge plan-'+currentUser.plan;
+  pb.textContent = currentUser.plan.charAt(0).toUpperCase()+currentUser.plan.slice(1);
+
+  // Tabs per role
+  const tabs = document.getElementById('topnav-tabs');
+  tabs.innerHTML = '';
+  const tabDefs = [
+    {id:'page-tool', label: currentRole==='graduate'?'Practice Tool':'Protection Tool', roles:['engineer','graduate','admin']},
+    {id:'page-admin', label:'Analytics Dashboard', roles:['admin','enterprise']},
+    {id:'page-pricing', label:'Plans & Pricing', roles:['engineer','graduate','admin']},
+    {id:'page-profile', label:'My Profile', roles:['engineer','graduate','admin']},
+  ];
+  tabDefs.forEach(t => {
+    const show = t.roles.includes(currentRole) || (currentUser.plan==='enterprise'&&t.id==='page-admin');
+    if (!show) return;
+    const btn = document.createElement('button');
+    btn.className = 'topnav-tab' + (t.id==='page-tool'?' active':'');
+    btn.textContent = t.label;
+    btn.onclick = () => showPage(t.id);
+    tabs.appendChild(btn);
+  });
+
+  setupToolPage();
+  setupProfilePage();
+  if (currentRole==='admin' || currentUser.plan==='enterprise') {
+    showPage('page-admin');
+    renderAdminDashboard();
+  } else {
+    showPage('page-tool');
+  }
+}
+
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('.topnav-tab').forEach(t => {
+    t.classList.toggle('active', t.onclick.toString().includes(id));
+  });
+  if (id==='page-admin') renderAdminDashboard();
+}
+
+// ===================== TOOL PAGE =====================
+function setupToolPage() {
+  const area = document.getElementById('tool-access-area');
+  const hasFull = currentUser.plan==='pro'||currentUser.plan==='enterprise';
+
+  if (hasFull) {
+    area.innerHTML = '<iframe id="tool-frame" src="relay_protection_tool_v2.html" style="width:100%;height:calc(100vh - 52px);border:none;"></iframe>';
+  } else if (currentRole==='graduate') {
+    area.innerHTML = `
+      <div class="callout callout-success">
+        🎓 <strong>Graduate Practice Mode:</strong> You have access to Relay Selection, Pickup Calculator, Settings Verification (51, 50, 27, 59), and ANSI/IEC Reference. Advanced tools (87T Differential, Distance 21, Test Reports) require a <strong>Pro plan</strong>.
+      </div>
+      <iframe id="tool-frame" src="relay_protection_tool_v2.html" style="width:100%;height:calc(100vh - 120px);border:none;"></iframe>`;
+  } else {
+    area.innerHTML = `
+      <div class="callout callout-warn">
+        ⚠️ <strong>Free Plan:</strong> Basic verification tools available. Upgrade to Pro for Distance 21 zones, 87T/87L/87B differential, coordination check, and test report builder.
+      </div>
+      <iframe id="tool-frame" src="relay_protection_tool_v2.html" style="width:100%;height:calc(100vh - 120px);border:none;"></iframe>`;
+  }
+  // Track usage
+  currentUser.sessions = (currentUser.sessions||0)+1;
+  updateUserInStorage();
+}
+
+function updateUserInStorage() {
+  const users = JSON.parse(localStorage.getItem('prv_users')||'[]');
+  const idx = users.findIndex(u=>u.id===currentUser.id);
+  if (idx>=0) users[idx]=currentUser; else users.push(currentUser);
+  localStorage.setItem('prv_users', JSON.stringify(users));
+}
+
+// ===================== PROFILE PAGE =====================
+function setupProfilePage() {
+  document.getElementById('pf-name').value = currentUser.name;
+  document.getElementById('pf-org').value = currentUser.org;
+  document.getElementById('pf-role').value = currentUser.role;
+  document.getElementById('pf-plan').value = currentUser.plan;
+
+  const verified = Math.min(currentUser.completions, 18);
+  document.getElementById('pf-verified').textContent = `${verified} / 18 functions`;
+  document.getElementById('pf-bar').style.width = `${Math.round(verified/18*100)}%`;
+  document.getElementById('pf-stats').innerHTML = `
+    Sessions: <strong>${currentUser.sessions}</strong><br>
+    Verifications run: <strong>${currentUser.verifications}</strong><br>
+    Test reports generated: <strong>${currentUser.reports}</strong><br>
+    Last active: <strong>${currentUser.lastActive}</strong>
+  `;
+
+  const acts = [
+    {color:'#3B6D11',text:'Ran Settings Verification — ANSI 51 Phase OC',time:'Today'},
+    {color:'#185FA5',text:'Opened Pickup Calculator — CT 1200:5',time:'Today'},
+    {color:'#3C3489',text:'Generated Test Report — SEL-311L',time:'Yesterday'},
+    {color:'#854F0B',text:'Checked 87T Differential Settings',time:'2 days ago'},
+  ].slice(0, currentUser.role==='graduate'?2:4);
+
+  document.getElementById('pf-activity').innerHTML = acts.map(a=>`
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${a.color}"></div>
+      <div><div class="activity-text">${a.text}</div><div class="activity-time">${a.time}</div></div>
+    </div>`).join('');
+}
+
+function saveProfile() {
+  currentUser.name = document.getElementById('pf-name').value;
+  currentUser.org = document.getElementById('pf-org').value;
+  currentUser.role = document.getElementById('pf-role').value;
+  currentUser.plan = document.getElementById('pf-plan').value;
+  updateUserInStorage();
+  buildShell();
+  alert('Profile saved!');
+}
+
+function upgradePlan(plan) {
+  currentUser.plan = plan;
+  updateUserInStorage();
+  setupToolPage();
+  buildShell();
+  showPage('page-tool');
+}
+
+function contactSales() { alert('Enterprise sales: tanmay@prorelayverify.in
++91 98765 43210
+We will respond within 1 business day.'); }
+
+// ===================== ADMIN DASHBOARD =====================
+let chartsBuilt = false;
+let usageChart, fnChart, funnelChart;
+
+function refreshStats() {
+  const users = JSON.parse(localStorage.getItem('prv_users')||'[]');
+  const engineers = users.filter(u=>u.role==='engineer');
+  const graduates = users.filter(u=>u.role==='graduate');
+  const completions = users.reduce((s,u)=>s+(u.completions||0),0);
+  const verifs = users.reduce((s,u)=>s+(u.verifications||0),0);
+  const reports = users.reduce((s,u)=>s+(u.reports||0),0);
+  const pro = users.filter(u=>u.plan==='pro'||u.plan==='enterprise').length;
+
+  document.getElementById('stat-total').textContent = users.length;
+  document.getElementById('stat-eng').textContent = engineers.length;
+  document.getElementById('stat-grad').textContent = graduates.length;
+  document.getElementById('stat-completed').textContent = completions;
+  document.getElementById('stat-verif').textContent = verifs;
+  document.getElementById('stat-reports').textContent = reports;
+  document.getElementById('stat-session').textContent = (Math.random()*8+4).toFixed(1);
+  document.getElementById('stat-pro').textContent = pro;
+
+  // User table
+  const tbody = document.getElementById('user-table-body');
+  tbody.innerHTML = users.map((u,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><strong>${u.name}</strong></td>
+      <td>${u.org}</td>
+      <td>
+        <span class="chip ${u.role==='engineer'?'chip-blue':u.role==='admin'?'chip-purple':'chip-amber'}">
+          ${u.role==='engineer'?'👷 Engineer':u.role==='admin'?'📊 Admin':'🎓 Graduate'}
+        </span>
+      </td>
+      <td>
+        <span class="chip ${u.plan==='enterprise'?'chip-purple':u.plan==='pro'?'chip-blue':'chip-gray'}">
+          ${u.plan.charAt(0).toUpperCase()+u.plan.slice(1)}
+        </span>
+      </td>
+      <td>${u.sessions}</td>
+      <td>${u.completions}</td>
+      <td>${u.lastActive}</td>
+      <td><span class="chip ${u.active?'chip-green':'chip-gray'}">${u.active?'Active':'Inactive'}</span></td>
+    </tr>`).join('');
+  document.getElementById('user-count-label').textContent = `${users.length} users registered`;
+
+  // Activity feed
+  const acts = [
+    {color:'#3B6D11',text:`<strong>${users[0]?.name||'User'}</strong> completed 87T differential verification`,time:'2 min ago'},
+    {color:'#185FA5',text:`<strong>${users[1]?.name||'User'}</strong> generated a Test Report (SEL-311L)`,time:'8 min ago'},
+    {color:'#3C3489',text:`<strong>${users[5]?.name||'User'}</strong> logged in for the first time`,time:'15 min ago'},
+    {color:'#854F0B',text:`<strong>${users[2]?.name||'User'}</strong> ran Distance 21 Zone calculation`,time:'31 min ago'},
+    {color:'#185FA5',text:`<strong>${users[6]?.name||'User'}</strong> explored Pickup Calculator`,time:'45 min ago'},
+    {color:'#3B6D11',text:`<strong>${users[3]?.name||'User'}</strong> upgraded to Pro plan`,time:'1 hr ago'},
+  ];
+  document.getElementById('activity-feed').innerHTML = acts.map(a=>`
+    <div class="activity-item">
+      <div class="activity-dot" style="background:${a.color}"></div>
+      <div><div class="activity-text">${a.text}</div><div class="activity-time">${a.time}</div></div>
+    </div>`).join('');
+}
+
+function renderAdminDashboard() {
+  refreshStats();
+  if (chartsBuilt) return;
+  chartsBuilt = true;
+  const weekly = JSON.parse(localStorage.getItem('prv_weekly')||'[]');
+  const fnCounts = JSON.parse(localStorage.getItem('prv_fncounts')||'{}');
+
+  // Usage Line Chart
+  usageChart = new Chart(document.getElementById('chart-usage'), {
+    type: 'bar',
+    data: {
+      labels: weekly.map(w=>w.month),
+      datasets: [
+        { label: 'Engineers', data: weekly.map(w=>w.engineers), backgroundColor: '#185FA5' },
+        { label: 'Graduates', data: weekly.map(w=>w.graduates), backgroundColor: '#BA7517' }
+      ]
+    },
+    options: {
+      responsive: true, plugins: { legend: { position: 'top', labels: { font: { size: 11 } } } },
+      scales: { x: { ticks: { font: { size: 11 } } }, y: { ticks: { font: { size: 11 } } } }
+    }
+  });
+
+  // Functions Bar Chart (top 8)
+  const sorted = Object.entries(fnCounts).sort((a,b)=>b[1]-a[1]).slice(0,8);
+  fnChart = new Chart(document.getElementById('chart-functions'), {
+    type: 'bar',
+    data: {
+      labels: sorted.map(e=>'ANSI '+e[0]),
+      datasets: [{ label: 'Uses', data: sorted.map(e=>e[1]),
+        backgroundColor: ['#185FA5','#BA7517','#3B6D11','#3C3489','#A32D2D','#0C447C','#639922','#7F77DD'] }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { font: { size: 11 } } }, y: { ticks: { font: { size: 11 } } } }
+    }
+  });
+
+  // Funnel Chart
+  const users = JSON.parse(localStorage.getItem('prv_users')||'[]');
+  funnelChart = new Chart(document.getElementById('chart-funnel'), {
+    type: 'bar',
+    data: {
+      labels: ['Visited Tool', 'Ran Verification', 'Completed Settings', 'Generated Report', 'Upgraded Plan'],
+      datasets: [{
+        data: [users.length, Math.floor(users.length*0.72), Math.floor(users.length*0.48), Math.floor(users.length*0.22), Math.floor(users.length*0.15)],
+        backgroundColor: ['#185FA5','#2E86D4','#378ADD','#63A6D4','#A0C4E8']
+      }]
+    },
+    options: {
+      indexAxis: 'y', responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { font: { size: 11 } } }, y: { ticks: { font: { size: 11 } } } }
+    }
+  });
+}
+
+function exportCSV() {
+  const users = JSON.parse(localStorage.getItem('prv_users')||'[]');
+  const header = 'Name,Organisation,Role,Plan,Sessions,Completions,Verifications,Reports,LastActive';
+  const rows = users.map(u=>`"${u.name}","${u.org}","${u.role}","${u.plan}",${u.sessions},${u.completions||0},${u.verifications||0},${u.reports||0},"${u.lastActive}"`);
+  const csv = [header,...rows].join('\n');
+  const a = document.createElement('a');
+  a.href = 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+  a.download = 'prorelayverify_users.csv';
+  a.click();
+}
+</script>
+</body>
+</html>
